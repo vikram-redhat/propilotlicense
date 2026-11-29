@@ -8,7 +8,7 @@ import { faqsFromHtml } from '@/lib/chapter-pages'
 import { getPost } from '@/lib/guides'
 import {
   DGCA_EXAMS, dgcaExamGuideUpdatedAt, SESSION_TYPE_LABEL, calendarYears, escapeHtml, formatLongDate, formatRange, formatRangeLong,
-  latestResults, portalStatus, resultSessionName, sessionById, sessionsInYear, todayInIndia, upcomingSessions, type ExamSession,
+  isTheoryResult, latestResults, portalStatus, resultSessionName, sessionById, sessionsInYear, todayInIndia, upcomingSessions, type ExamSession,
 } from '@/lib/dgca-exams'
 import { getDgcaResults, getLastChecked } from '@/lib/dgca-results'
 import { EXAM_RESULTS_PATH, shortSessionName } from '@/lib/dgca-updates'
@@ -91,8 +91,9 @@ ${[...byCity].sort(([a], [b]) => a.localeCompare(b)).map(([city, centres]) => ` 
   const topCta = regular
     ? `  <div class="callout blue"><a href="/signup?next=/subjects" data-cta="exam-dates-top"><strong>Sitting ${e(regular.name)}? Practise your papers free →</strong></a></div>\n`
     : ''
-  // Under the next-exams table: the newest result we've seen, linking to the results guide.
-  const newest = latestResults(results)[0]
+  // Under the next-exams table: the newest written (theory) result we've seen, orals left out,
+  // linking to the results guide.
+  const newest = latestResults(results).find(isTheoryResult)
   const latestLine = `  <p><strong>Latest results:</strong> <a href="${EXAM_RESULTS_PATH}" data-cta="exam-dates-results">${newest ? `${e(resultSessionName(newest))} and other sessions` : 'DGCA exam results'} →</a></p>`
 
   const html = ARTICLE_HTML

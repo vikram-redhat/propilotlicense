@@ -154,10 +154,18 @@ export function resultSessionName(r: ResultNotice): string {
 // 03 of 2026") is named "ATPL oral, Regular Session 03 of 2026" (or "CPL oral, ...", or
 // "Oral, ..." when the title names neither), so it isn't mistaken for the theory result.
 // "without ORAL" is a theory result and gets no prefix.
+const isOralTitle = (title: string) => /\boral\b/i.test(title) && !/\bwithout\s+oral\b/i.test(title)
+
 function oralPrefix(title: string): string {
-  if (!/\boral\b/i.test(title) || /\bwithout\s+oral\b/i.test(title)) return ''
+  if (!isOralTitle(title)) return ''
   const licence = title.match(/\b(ATPL|CPL)\b/i)?.[1]?.toUpperCase()
   return licence ? `${licence} oral, ` : 'Oral, '
+}
+
+// A written (theory) result: a Regular or OLODE session, not an oral (ATPL/CPL oral, FIR/AFIR).
+export function isTheoryResult(r: ResultNotice): boolean {
+  const s = r.session ? sessionById(r.session) : undefined
+  return !!s && (s.type === 'regular' || s.type === 'olode') && !isOralTitle(r.label)
 }
 
 // Result notices, the one we saw most recently first.
