@@ -109,8 +109,10 @@ export default function GoogleAnalytics() {
   return (
     <>
       <Script src={`https://www.googletagmanager.com/gtag/js?id=${gaId}`} strategy="afterInteractive" />
+      {/* No regex in this script: inside the template string "\/" loses its backslash, which
+          broke the whole script (and all GA4 data) from 20 to 29 Nov 2026. */}
       <Script id="ga4-init" strategy="afterInteractive">
-        {`try{if((localStorage.getItem('${ADMIN_KEY}')==='1'||/^\/admin(\/|$)/.test(location.pathname)))window['ga-disable-${gaId}']=true}catch(e){}
+        {`try{var p=location.pathname;if(localStorage.getItem('${ADMIN_KEY}')==='1'||p==='/admin'||p.indexOf('/admin/')===0)window['ga-disable-${gaId}']=true}catch(e){}
 window.dataLayer = window.dataLayer || [];
 function gtag(){dataLayer.push(arguments);}
 gtag('js', new Date());
