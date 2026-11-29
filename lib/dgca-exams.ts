@@ -33,6 +33,7 @@ export type ResultNotice = {
   url: string
   noticeDate: string | null
   seenOn: string
+  seenAt?: string // when the check first saw it (ISO, UTC); the data file's seed rows have only seenOn
   // 'auto': published by the notice check, so label is DGCA's notice title; pages name the
   // session from the data instead (resultSessionName) and keep the title as the link text.
   source?: 'auto' | 'manual'
@@ -145,14 +146,23 @@ export function sessionsInYear(year: number): ExamSession[] {
 // published, otherwise the label written by hand.
 export function resultSessionName(r: ResultNotice): string {
   const s = r.source === 'auto' && r.session ? sessionById(r.session) : undefined
-  return s?.name ?? r.label
+  if (!s) return r.label
+  return s.type === 'regular' || s.type === 'olode' ? `${oralPrefix(r.label)}${s.name}` : s.name
 }
 
-// Result notices, newest session first.
-export function latestResults(results: ResultNotice[]): (ResultNotice & { sessionEnd: string | null })[] {
-  return results
-    .map(r => ({ ...r, sessionEnd: (r.session && sessionById(r.session)?.examEnd) || null }))
-    .sort((a, b) => (b.sessionEnd ?? b.noticeDate ?? b.seenOn).localeCompare(a.sessionEnd ?? a.noticeDate ?? a.seenOn))
+// An oral result on a theory session ("Declaration of FC ATPL ORAL Result for Regular Session
+// 03 of 2026") is named "ATPL oral, Regular Session 03 of 2026" (or "CPL oral, ...", or
+// "Oral, ..." when the title names neither), so it isn't mistaken for the theory result.
+// "without ORAL" is a theory result and gets no prefix.
+function oralPrefix(title: string): string {
+  if (!/\boral\b/i.test(title) || /\bwithout\s+oral\b/i.test(title)) return ''
+  const licence = title.match(/\b(ATPL|CPL)\b/i)?.[1]?.toUpperCase()
+  return licence ? `${licence} oral, ` : 'Oral, '
+}
+
+// Result notices, the one we saw most recently first.
+export function latestResults(results: ResultNotice[]): ResultNotice[] {
+  return [...results].sort((a, b) => (b.seenAt ?? b.seenOn).localeCompare(a.seenAt ?? a.seenOn))
 }
 
 // Sessions whose exams have started (so are finished or under way) and ended no more than

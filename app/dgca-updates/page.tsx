@@ -16,7 +16,7 @@ export const revalidate = 3600
 
 export const metadata = buildMetadata({
   title: 'DGCA Updates: Exam Dates, Results and Rule Changes',
-  description: "What's changing at DGCA for pilots: upcoming exam sessions, results declared, and the new Bharatiya Vayuyan rules. Checked against DGCA every week.",
+  description: "What's changing at DGCA for pilots: upcoming exam sessions, results declared, and the new Bharatiya Vayuyan rules. Checked against DGCA twice a day.",
   path: UPDATES_PATH,
 })
 
@@ -60,7 +60,7 @@ export default async function DgcaUpdatesPage() {
           DGCA Updates
         </h1>
         <p style={{ fontSize: 16, color: 'var(--clr-text-med)', lineHeight: 1.65, marginBottom: 8 }}>
-          What&apos;s changing at DGCA for pilots and student pilots: upcoming exam sessions, results as they&apos;re declared, and the move to the new Bharatiya Vayuyan Act and Rules. We check DGCA&apos;s notices every week.
+          What&apos;s changing at DGCA for pilots and student pilots: upcoming exam sessions, results as they&apos;re declared, and the move to the new Bharatiya Vayuyan Act and Rules. We check DGCA&apos;s notices twice a day.
         </p>
         <p style={{ fontSize: 13, color: 'var(--clr-text-med)', marginBottom: 8 }}>
           Last checked against DGCA: {formatLongDate(lastChecked)}

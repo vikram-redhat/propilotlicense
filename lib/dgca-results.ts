@@ -22,7 +22,7 @@ export type ResultRow = {
 }
 
 export const toNotice = (r: ResultRow): ResultNotice => ({
-  session: r.session_id, label: r.label, url: r.url, noticeDate: r.notice_date, seenOn: todayInIndia(new Date(r.seen_at)), source: r.source,
+  session: r.session_id, label: r.label, url: r.url, noticeDate: r.notice_date, seenOn: todayInIndia(new Date(r.seen_at)), seenAt: new Date(r.seen_at).toISOString(), source: r.source,
 })
 
 // The published (not hidden) results. If the table can't be read, the data file's seed list,

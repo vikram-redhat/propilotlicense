@@ -3,6 +3,7 @@ import { useState } from 'react'
 import Link from 'next/link'
 import { pathOnly, referrerPath } from '@/lib/analytics'
 import { supabase } from '@/lib/supabase'
+import { LANDING_COOKIE } from '@/lib/signup-source'
 
 function Logo() {
   return (
@@ -16,6 +17,13 @@ function Logo() {
 // otherwise the previous page on this site.
 function signupFrom(next: string): string {
   return pathOnly(next !== '/' ? next : undefined) ?? referrerPath() ?? '/signup'
+}
+
+// The first page of the visit (components/LandingCapture.tsx), carried on the callback link so
+// an email confirmation opened in another browser still records it (lib/signup-source.ts).
+function landingParam(): string {
+  const c = document.cookie.split('; ').find(x => x.startsWith(`${LANDING_COOKIE}=`))
+  return c ? `&landing=${c.slice(LANDING_COOKIE.length + 1)}` : ''
 }
 
 export default function SignupForm({ next }: { next: string }) {
@@ -33,7 +41,7 @@ export default function SignupForm({ next }: { next: string }) {
     if (password !== confirm) { setError('Passwords do not match.'); return }
     setLoading(true)
     setError('')
-    const callbackUrl = `${window.location.origin}/auth/callback?next=${encodeURIComponent(next || '/')}&from=${encodeURIComponent(signupFrom(next))}`
+    const callbackUrl = `${window.location.origin}/auth/callback?next=${encodeURIComponent(next || '/')}&from=${encodeURIComponent(signupFrom(next))}${landingParam()}`
     const { error } = await supabase.auth.signUp({
       email,
       password,
@@ -49,7 +57,7 @@ export default function SignupForm({ next }: { next: string }) {
 
   async function handleGoogle() {
     setGoogleLoading(true)
-    const callbackUrl = `${window.location.origin}/auth/callback?next=${encodeURIComponent(next || '/')}&from=${encodeURIComponent(signupFrom(next))}`
+    const callbackUrl = `${window.location.origin}/auth/callback?next=${encodeURIComponent(next || '/')}&from=${encodeURIComponent(signupFrom(next))}${landingParam()}`
     await supabase.auth.signInWithOAuth({
       provider: 'google',
       options: { redirectTo: callbackUrl },

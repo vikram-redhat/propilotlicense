@@ -8,9 +8,10 @@ import { faqsFromHtml } from '@/lib/chapter-pages'
 import { getPost } from '@/lib/guides'
 import {
   DGCA_EXAMS, dgcaExamGuideUpdatedAt, SESSION_TYPE_LABEL, calendarYears, escapeHtml, formatLongDate, formatRange, formatRangeLong,
-  portalStatus, sessionById, sessionsInYear, todayInIndia, upcomingSessions, type ExamSession,
+  latestResults, portalStatus, resultSessionName, sessionById, sessionsInYear, todayInIndia, upcomingSessions, type ExamSession,
 } from '@/lib/dgca-exams'
-import { getLastChecked } from '@/lib/dgca-results'
+import { getDgcaResults, getLastChecked } from '@/lib/dgca-results'
+import { EXAM_RESULTS_PATH, shortSessionName } from '@/lib/dgca-updates'
 import { ARTICLE_HTML } from './articleBody'
 import styles from './styles.module.css'
 
@@ -22,11 +23,22 @@ const PATH = '/guides/dgca-exam-guides/dgca-exam-dates'
 // state client-side.
 export const revalidate = 3600
 
-export const metadata = buildMetadata({
-  title: POST.metaTitle,
-  description: POST.metaDescription,
-  path: PATH,
-})
+// The description names the next regular session, from the data (so it rolls over with the
+// page): "Next DGCA exam: Regular Session 04, 15–19 Dec 2026. Every 2026 and 2027 session, ...".
+// Kept under 160 characters; the fixed description from lib/guides.ts when it can't be.
+function metaDescription(today: string): string {
+  const regular = upcomingSessions(today, 'regular')[0]
+  if (!regular) return POST.metaDescription
+  const { current, next } = calendarYears(today)
+  const years = [current?.year, next?.year].filter((y): y is number => !!y)
+  const every = years.length ? `Every ${years.join(' and ')} session` : 'Every session'
+  const text = `Next DGCA exam: ${shortSessionName(regular)}, ${formatRange(regular.examStart, regular.examEnd)}. ${every}, portal dates, centres and how to apply. Checked against DGCA twice a day.`
+  return text.length < 160 ? text : POST.metaDescription
+}
+
+export async function generateMetadata() {
+  return buildMetadata({ title: POST.metaTitle, description: metaDescription(todayInIndia()), path: PATH })
+}
 
 const e = escapeHtml
 
@@ -46,7 +58,7 @@ function calendarRegion(year: number, url: string | null, today: string): string
 
 export default async function DgcaExamDatesPage() {
   const today = todayInIndia()
-  const lastChecked = await getLastChecked()
+  const [lastChecked, results] = await Promise.all([getLastChecked(), getDgcaResults()])
 
   const nextExams = sessionsTable(upcomingSessions(today).slice(0, 4), { head: 'Portal', cell: s => portalStatus(s, today) })
 
@@ -66,7 +78,7 @@ ${[...byCity].sort(([a], [b]) => a.localeCompare(b)).map(([city, centres]) => ` 
   const calYear = current?.year ?? Number(today.slice(0, 4))
   const calendarNextYear = next
     ? `  <h2>DGCA exam calendar ${next.year}</h2>\n${calendarRegion(next.year, next.url, today)}`
-    : `  <h2>DGCA exam calendar ${nextYear}</h2>\n  <p>DGCA hasn't published the ${nextYear} calendar yet. It usually appears around the turn of the year. We check DGCA's notice board every week and will add it here the day it's out.</p>`
+    : `  <h2>DGCA exam calendar ${nextYear}</h2>\n  <p>DGCA hasn't published the ${nextYear} calendar yet. It usually appears around the turn of the year. We check DGCA's notice board twice a day and will add it here the day it's out.</p>`
 
   // The first FAQ answer names the next regular session. The FAQ schema is built from this
   // HTML after it's filled in, so the visible answer and the schema always match.
@@ -75,8 +87,18 @@ ${[...byCity].sort(([a], [b]) => a.localeCompare(b)).map(([city, centres]) => ` 
     ? `The next DGCA CPL and ATPL theory exams are ${e(regular.name)}, from ${formatRangeLong(regular.examStart, regular.examEnd)}.`
     : `The next regular session will be listed here once DGCA publishes its ${nextYear} calendar.`
 
+  // Near the top: free practice for the next regular session, through signup to /subjects.
+  const topCta = regular
+    ? `  <div class="callout blue"><a href="/signup?next=/subjects" data-cta="exam-dates-top"><strong>Sitting ${e(regular.name)}? Practise your papers free →</strong></a></div>\n`
+    : ''
+  // Under the next-exams table: the newest result we've seen, linking to the results guide.
+  const newest = latestResults(results)[0]
+  const latestLine = `  <p><strong>Latest results:</strong> <a href="${EXAM_RESULTS_PATH}" data-cta="exam-dates-results">${newest ? `${e(resultSessionName(newest))} and other sessions` : 'DGCA exam results'} →</a></p>`
+
   const html = ARTICLE_HTML
     .replace('{{LAST_CHECKED}}', formatLongDate(lastChecked))
+    .replace('{{TOP_CTA}}', topCta)
+    .replace('{{LATEST_RESULTS}}', latestLine)
     .replace('{{NEXT_EXAMS}}', nextExams)
     .replace('{{VENUE_SESSION}}', e(venueSession))
     .replace('{{VENUES}}', venues)

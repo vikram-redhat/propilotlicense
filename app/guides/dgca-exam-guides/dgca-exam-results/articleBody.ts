@@ -24,7 +24,7 @@ export const ARTICLE_HTML = String.raw`
 
   <h2 class="first">Latest DGCA results</h2>
 {{LATEST_RESULTS}}
-  <p>Links go to DGCA's own notices on the Pariksha portal. A notice tells you a session's results are out; your own result is in your Pariksha login. We check for new results every week.</p>
+  <p>Links go to DGCA's own notices on the Pariksha portal. A notice tells you a session's results are out; your own result is in your Pariksha login. We check for new results twice a day.</p>
 
 {{AWAITING_RESULTS}}
 
@@ -62,7 +62,7 @@ export const ARTICLE_HTML = String.raw`
   <p>70% in each paper.</p>
 
   <p class="faq-q">Where can I find the latest DGCA result?</p>
-  <p>The table at the top of this page lists the latest pilot exam sessions whose results DGCA has declared, with links to DGCA's own notices. We check DGCA's notice board every week.</p>
+  <p>The table at the top of this page lists the latest pilot exam sessions whose results DGCA has declared, with links to DGCA's own notices. We check DGCA's notice board twice a day.</p>
 
   <p class="faq-q">I failed a DGCA paper. When can I sit it again?</p>
   <p>After DGCA's minimum waiting period for a failed paper, in the next regular or on-demand session you can book. Check the current waiting period in the session notice, and see our exam dates page for upcoming sessions.</p>

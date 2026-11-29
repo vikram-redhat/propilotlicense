@@ -4,6 +4,7 @@ import { createServiceClient } from '@/lib/supabase'
 import { sendWelcomeEmail } from '@/lib/email'
 import { hubForExamType } from '@/lib/hub'
 import { AUTH_EVENT_COOKIE, pathOnly, type AuthEvent } from '@/lib/analytics'
+import { cleanPath, LANDING_COOKIE, recordSignupSource } from '@/lib/signup-source'
 
 // Best-effort welcome email on a user's first confirmed sign-in (email confirmation or
 // OAuth). Idempotent via profiles.welcome_email_sent_at, so it sends exactly once and
@@ -115,9 +116,11 @@ export async function GET(request: NextRequest) {
       // provider name and a path only.
       const { data: profile } = await createServiceClient()
         .from('profiles').select('welcome_email_sent_at').eq('id', user.id).maybeSingle()
+      const isSignup = !profile?.welcome_email_sent_at
+      const method = (user.app_metadata?.provider as string | undefined) ?? 'email'
       const authEvent: AuthEvent = {
-        event: profile?.welcome_email_sent_at ? 'login' : 'sign_up',
-        method: (user.app_metadata?.provider as string | undefined) ?? 'email',
+        event: isSignup ? 'sign_up' : 'login',
+        method,
         from: pathOnly(searchParams.get('from')) ?? pathOnly(next),
       }
       // Plain JSON: Next URL-encodes cookie values itself, and the page decodes once.
@@ -125,6 +128,15 @@ export async function GET(request: NextRequest) {
 
       const name = (user.user_metadata?.full_name as string | undefined) ?? user.email?.split('@')[0] ?? null
       after(() => maybeSendWelcome(user.id, user.email!, name))
+      // Signup source on the profile (once), for Supabase reporting alongside GA4.
+      if (isSignup) {
+        const src = {
+          landingPage: cleanPath(searchParams.get('landing')) ?? cleanPath(request.cookies.get(LANDING_COOKIE)?.value),
+          next: cleanPath(next),
+          method,
+        }
+        after(() => recordSignupSource(createServiceClient(), user.id, src))
+      }
     }
   }
 

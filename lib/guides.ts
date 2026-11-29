@@ -104,7 +104,7 @@ export const GUIDE_SERIES: GuideSeries[] = [
       {
         slug: 'bharatiya-vayuyan-niyam-2026',
         title: 'Bharatiya Vayuyan Niyam 2026: What Pilots and DGCA Students Need to Know',
-        metaTitle: 'Bharatiya Vayuyan Niyam 2026 PDF: What Pilots Need to Know',
+        metaTitle: 'Bharatiya Vayuyan Niyam 2026: What Pilots Need to Know',
         metaDescription:
           'Download the Bharatiya Vayuyan Niyam 2026 PDF and see what changes for pilots from 1 January 2027: CPL rules, licence validity, and free practice questions.',
         publishedAt: '2026-11-11',
@@ -146,7 +146,7 @@ export const GUIDE_SERIES: GuideSeries[] = [
         title: 'DGCA Exam Dates: Next Sessions, Portal Windows, Centres and How to Apply',
         metaTitle: 'DGCA Exam Dates 2026–27: Sessions, Centres and How to Apply',
         metaDescription:
-          'Next DGCA pilot exam dates, Pariksha portal windows, regular vs on-demand (OLODE) sessions, exam centres and how to apply. Checked against DGCA weekly.',
+          'Next DGCA pilot exam dates, Pariksha portal windows, regular vs on-demand (OLODE) sessions, exam centres and how to apply. Checked against DGCA twice a day.',
         publishedAt: '2026-11-19',
         updatedAt: '2026-11-19',
         excerpt:

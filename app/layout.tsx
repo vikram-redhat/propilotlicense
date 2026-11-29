@@ -4,6 +4,7 @@ import Script from 'next/script'
 import { Analytics } from '@vercel/analytics/next'
 import { SpeedInsights } from '@vercel/speed-insights/next'
 import GoogleAnalytics from '@/components/GoogleAnalytics'
+import LandingCapture from '@/components/LandingCapture'
 import { ThemeProvider } from '@/components/ThemeProvider'
 import { OrganizationSchema } from '@/components/schema/OrganizationSchema'
 import RegionPrompt from '@/components/RegionPrompt'
@@ -37,6 +38,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <Analytics />
         <SpeedInsights />
         <GoogleAnalytics />
+        <LandingCapture />
       </body>
     </html>
   )

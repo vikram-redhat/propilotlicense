@@ -95,7 +95,8 @@ function barRule(today: string, results: ResultNotice[]): BarMessage | null {
     .sort((a, b) => b.date.localeCompare(a.date))[0]
   if (result) {
     const s = result.r.session ? sessionById(result.r.session) : undefined
-    return { rule: 1, text: `Results declared: ${s?.name ?? result.r.label}. Check yours →`, href: EXAM_RESULTS_PATH }
+    const name = result.r.source === 'auto' ? resultSessionName(result.r) : s?.name ?? result.r.label
+    return { rule: 1, text: `Results declared: ${name}. Check yours →`, href: EXAM_RESULTS_PATH }
   }
   // 2. A portal open now and closing within 14 days
   const portal = pilotSessions()

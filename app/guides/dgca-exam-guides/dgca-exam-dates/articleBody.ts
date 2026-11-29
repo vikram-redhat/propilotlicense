@@ -4,7 +4,9 @@
 // - {{LAST_CHECKED}}: the byline's "Last checked against DGCA" date;
 // - {{NEXT_EXAMS}}, {{VENUES}} (and {{VENUE_SESSION}}), {{CALENDAR}} (and {{CAL_YEAR}}),
 //   {{CALENDAR_NEXT_YEAR}}: the source's DATA REGIONs, in place of its mock-ups;
-// - {{NEXT_REGULAR}}: the first sentence of the first FAQ answer, naming the next regular session.
+// - {{NEXT_REGULAR}}: the first sentence of the first FAQ answer, naming the next regular session;
+// - {{TOP_CTA}}: "Sitting <next regular session>? Practise your papers free" (data-cta="exam-dates-top");
+// - {{LATEST_RESULTS}}: a line under the next-exams table linking to the results guide.
 // Real hrefs on the Related links and the CTA (data-cta="exam-dates-page"). The source's
 // comment about a fees row is left out: fees wait for Captain Panel confirmation.
 // The editorial content goes to the Captain Panel for review: don't edit it here.
@@ -12,7 +14,7 @@ export const ARTICLE_HTML = String.raw`
   <div class="eyebrow">DGCA Exam Guides · Exams</div>
   <h1>DGCA Exam Dates: Next Sessions, Portal Windows, Centres and How to Apply</h1>
 
-  <p class="standfirst">When the next DGCA pilot exams are, when the Pariksha portal opens and closes, where the exam centres are, and the difference between regular and on-demand sessions. Taken from DGCA's own calendar and notices, and checked against them every week.</p>
+  <p class="standfirst">When the next DGCA pilot exams are, when the Pariksha portal opens and closes, where the exam centres are, and the difference between regular and on-demand sessions. Taken from DGCA's own calendar and notices, and checked against them twice a day.</p>
 
   <div class="byline">
     <strong>ProPilotLicence Editorial</strong>
@@ -21,9 +23,10 @@ export const ARTICLE_HTML = String.raw`
     <span class="byline-dot">·</span>
     <span>Last checked against DGCA: {{LAST_CHECKED}}</span>
   </div>
-
+{{TOP_CTA}}
   <h2 class="first">Next DGCA exams</h2>
 {{NEXT_EXAMS}}
+{{LATEST_RESULTS}}
 
   <div class="callout amber">
     <strong>Missed the portal window?</strong> DGCA doesn't accept late applications. You'll need to apply for the next session, so check the portal dates as soon as a session is announced.
@@ -111,7 +114,7 @@ export const ARTICLE_HTML = String.raw`
   </div>
 
   <div class="disclaimer">
-    <strong>Note:</strong> Dates, portal windows and centres are taken from DGCA's published calendar and notices on the Pariksha portal, and checked weekly. DGCA can change them at short notice: always confirm on <a href="https://pariksha.dgca.gov.in">pariksha.dgca.gov.in</a> before you apply or travel. ProPilotLicence.com is not affiliated with DGCA.
+    <strong>Note:</strong> Dates, portal windows and centres are taken from DGCA's published calendar and notices on the Pariksha portal, and checked twice a day. DGCA can change them at short notice: always confirm on <a href="https://pariksha.dgca.gov.in">pariksha.dgca.gov.in</a> before you apply or travel. ProPilotLicence.com is not affiliated with DGCA.
   </div>
 
 `
