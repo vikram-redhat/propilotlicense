@@ -1,16 +1,9 @@
 import { createAuthClient } from '@/lib/supabase-server'
-import { createServiceClient } from '@/lib/supabase'
-import { setAttempt, startAttempt } from '@/lib/payment-attempts'
-import { isPlan, PAYMENTS_PAUSED, PRICES, SUPPORT_EMAIL } from '@/lib/payments'
+import { PAYMENTS_PAUSED, SUPPORT_EMAIL } from '@/lib/payments'
 
 export async function POST(req: Request) {
-  // Also stops a checkout page that was open before the pause (and records who pressed Pay).
+  // Also stops a checkout page that was open before the pause.
   if (PAYMENTS_PAUSED) {
-    const { data: { user } } = await (await createAuthClient()).auth.getUser()
-    const body = await req.json().catch(() => null) as { plan?: unknown; currency?: unknown } | null
-    if (user && isPlan(body?.plan)) {
-      await startAttempt(createServiceClient(), { userId: user.id, plan: body.plan, currency: body.currency === 'USD' ? 'USD' : 'INR', provider: 'none', status: 'paused' })
-    }
     return Response.json({ error: `Online payment is temporarily unavailable. Email ${SUPPORT_EMAIL} and we'll activate your plan.` }, { status: 503 })
   }
   try {
@@ -26,10 +19,12 @@ export async function POST(req: Request) {
     const currency = rawCurrency === 'USD' ? 'USD' : 'INR' // ponytail: default INR
     const days = plan === '90days' ? 90 : 30
 
+    // Smallest currency unit: paise for INR, cents for USD
+    const PRICES = {
+      INR: { '30days': 25000, '90days': 59900 },
+      USD: { '30days': 300, '90days': 650 },
+    } as const
     const amount = PRICES[currency][plan]
-
-    const svc = createServiceClient()
-    const attempt = await startAttempt(svc, { userId: user.id, plan, currency, provider: 'razorpay' })
 
     // Create order via Razorpay REST API
     const credentials = Buffer.from(
@@ -48,21 +43,16 @@ export async function POST(req: Request) {
         receipt: `order_${Date.now()}`,
         notes: { plan, days: String(days), userId: user.id },
       }),
-    }).catch(async e => {
-      await setAttempt(svc, { id: attempt }, { status: 'failed', error: `Order request failed: ${e}` })
-      throw e
     })
 
     if (!razorpayRes.ok) {
-      const err = await razorpayRes.json().catch(() => null)
+      const err = await razorpayRes.json()
       console.error('Razorpay order creation failed:', err)
       const description = err?.error?.description || 'Failed to create order'
-      await setAttempt(svc, { id: attempt }, { status: 'failed', error: `Order refused: ${description}` })
       return Response.json({ error: description }, { status: 500 })
     }
 
     const order = await razorpayRes.json()
-    await setAttempt(svc, { id: attempt }, { orderId: order.id })
 
     return Response.json({
       orderId: order.id,

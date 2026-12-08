@@ -57,14 +57,6 @@ async function loadRazorpay(): Promise<void> {
   if (!window.Razorpay) throw new Error('The payment window couldn’t load. Turn off any ad blocker for this site and try again, or email help@propilotlicence.com.')
 }
 
-// Record what the payment window did (payment_attempts). Best effort: never in the way.
-function reportAttempt(orderId: string, status: 'opened' | 'dismissed' | 'failed', error?: string) {
-  fetch('/api/payment/attempt', {
-    method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ provider: 'razorpay', orderId, status, error }),
-  }).catch(() => {})
-}
-
 export default function CheckoutButton({
   plan,
   amount,
@@ -156,7 +148,6 @@ export default function CheckoutButton({
         },
         modal: {
           ondismiss: () => {
-            reportAttempt(orderId, 'dismissed')
             setLoading(false)
           },
         },
@@ -166,13 +157,11 @@ export default function CheckoutButton({
 
       rzp.on('payment.failed', (response: RazorpayErrorResponse) => {
         console.error('Payment failed:', response.error)
-        reportAttempt(orderId, 'failed', `${response.error.reason}: ${response.error.description}`)
         alert(`Payment failed: ${response.error.description}`)
         setLoading(false)
       })
 
       rzp.open()
-      reportAttempt(orderId, 'opened')
     } catch (err: any) {
       console.error('Checkout error:', err)
       alert(err.message || 'Something went wrong. Please try again.')

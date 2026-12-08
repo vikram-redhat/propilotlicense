@@ -1,7 +1,6 @@
 import crypto from 'crypto'
 import { createServiceClient } from '@/lib/supabase'
 import { recordGrant } from '@/lib/subscription-grants'
-import { setAttempt } from '@/lib/payment-attempts'
 
 export async function POST(req: Request) {
   const body = await req.text()
@@ -22,7 +21,7 @@ export async function POST(req: Request) {
     return new Response('Invalid signature', { status: 400 })
   }
 
-  let event: { event: string; payload: { payment: { entity: { id: string; order_id: string; amount: number; currency: string; error_description?: string | null; notes?: { plan?: string; userId?: string } } } } }
+  let event: { event: string; payload: { payment: { entity: { id: string; order_id: string; amount: number; currency: string; notes?: { plan?: string; userId?: string } } } } }
   try {
     event = JSON.parse(body)
   } catch {
@@ -56,17 +55,10 @@ export async function POST(req: Request) {
       console.error('Webhook: subscription update failed:', error.message)
       return new Response('Update failed', { status: 500 }) // Razorpay retries
     }
-    await setAttempt(supabase, { provider: 'razorpay', orderId: payment.order_id }, { status: 'paid', paymentId: payment.id })
     await recordGrant(supabase, {
       userId, source: 'razorpay_webhook', plan, expiresAt: expiresAt.toISOString(),
       razorpayOrderId: payment.order_id, razorpayPaymentId: payment.id, amount: payment.amount, currency: payment.currency,
     })
-  }
-
-  // Only if this event is switched on for the webhook in Razorpay's dashboard.
-  if (event.event === 'payment.failed') {
-    const payment = event.payload.payment.entity
-    await setAttempt(createServiceClient(), { provider: 'razorpay', orderId: payment.order_id }, { status: 'failed', paymentId: payment.id, error: payment.error_description ?? 'Payment failed' })
   }
 
   return new Response('OK', { status: 200 })

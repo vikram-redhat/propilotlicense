@@ -2,7 +2,6 @@ import crypto from 'crypto'
 import { createAuthClient } from '@/lib/supabase-server'
 import { createServiceClient } from '@/lib/supabase'
 import { recordGrant } from '@/lib/subscription-grants'
-import { setAttempt } from '@/lib/payment-attempts'
 
 // Called by the checkout page after Razorpay's payment window closes. The signature proves the
 // payment belongs to the order; the plan and the account come from the order itself (its notes,
@@ -30,11 +29,6 @@ export async function POST(req: Request) {
       razorpay_signature: string
     }
 
-  // Every way this can end is recorded on the attempt (this student's own order only).
-  const svc = createServiceClient()
-  const record = (status: 'paid' | 'failed', error?: string) =>
-    setAttempt(svc, { provider: 'razorpay', orderId: String(razorpay_order_id), userId: user.id }, { status, error })
-
   // Verify payment signature (HMAC SHA256)
   const expected = crypto
     .createHmac('sha256', process.env.RAZORPAY_KEY_SECRET!)
@@ -43,7 +37,6 @@ export async function POST(req: Request) {
   const given = String(razorpay_signature ?? '')
   if (given.length !== expected.length || !crypto.timingSafeEqual(Buffer.from(given), Buffer.from(expected))) {
     console.error('Payment signature mismatch:', { razorpay_order_id, razorpay_payment_id })
-    await record('failed', 'Verify: invalid signature')
     return Response.json({ error: 'Invalid signature' }, { status: 400 })
   }
 
@@ -55,7 +48,6 @@ export async function POST(req: Request) {
     ])
   } catch (e) {
     console.error('Payment lookup failed:', e)
-    await record('failed', `Verify: ${e}`)
     return Response.json({ error: 'Could not confirm the payment with Razorpay' }, { status: 502 })
   }
 
@@ -65,13 +57,11 @@ export async function POST(req: Request) {
     return Response.json({ error: 'This payment belongs to another account' }, { status: 403 })
   }
   if (plan !== '30days' && plan !== '90days') {
-    await record('failed', 'Verify: no plan on the order')
     return Response.json({ error: 'Invalid plan' }, { status: 400 })
   }
   if (payment.order_id !== order.id || !['authorized', 'captured'].includes(payment.status)
       || payment.amount !== order.amount || payment.currency !== order.currency) {
     console.error('Payment does not match order:', { razorpay_order_id, razorpay_payment_id, status: payment.status })
-    await record('failed', `Verify: payment ${payment.status}`)
     return Response.json({ error: 'Payment not complete' }, { status: 400 })
   }
 
@@ -79,7 +69,8 @@ export async function POST(req: Request) {
   const expiresAt = new Date()
   expiresAt.setDate(expiresAt.getDate() + days)
 
-  const { error } = await svc
+  const supabase = createServiceClient()
+  const { error } = await supabase
     .from('profiles')
     .update({
       subscription_tier: 'paid',
@@ -88,13 +79,9 @@ export async function POST(req: Request) {
     })
     .eq('id', user.id)
 
-  if (error) {
-    await record('failed', `PAID, but access not given: ${error.message}`)
-    return Response.json({ error: 'Failed to activate subscription' }, { status: 500 })
-  }
+  if (error) return Response.json({ error: 'Failed to activate subscription' }, { status: 500 })
 
-  await setAttempt(svc, { provider: 'razorpay', orderId: order.id }, { status: 'paid', paymentId: payment.id })
-  await recordGrant(svc, {
+  await recordGrant(supabase, {
     userId: user.id, source: 'razorpay_verify', plan, expiresAt: expiresAt.toISOString(),
     razorpayOrderId: order.id, razorpayPaymentId: payment.id, amount: payment.amount, currency: payment.currency,
   })
