@@ -1,6 +1,11 @@
 import { createAuthClient } from '@/lib/supabase-server'
+import { PAYMENTS_PAUSED, SUPPORT_EMAIL } from '@/lib/payments'
 
 export async function POST(req: Request) {
+  // Also stops a checkout page that was open before the pause.
+  if (PAYMENTS_PAUSED) {
+    return Response.json({ error: `Online payment is temporarily unavailable. Email ${SUPPORT_EMAIL} and we'll activate your plan.` }, { status: 503 })
+  }
   try {
     const authClient = await createAuthClient()
     const { data: { user } } = await authClient.auth.getUser()

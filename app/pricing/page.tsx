@@ -4,6 +4,8 @@ import SiteFooter from '@/components/SiteFooter'
 import PriceTag, { DiscountTag } from '@/components/PriceTag'
 import { buildMetadata } from '@/lib/metadata'
 import { getHeaderAuthState } from '@/lib/supabase-server'
+import PaymentPaused from '@/components/PaymentPaused'
+import { PAYMENTS_PAUSED } from '@/lib/payments'
 import { hubForExamType } from '@/lib/hub'
 
 export const metadata = buildMetadata({
@@ -61,13 +63,15 @@ export default async function PricingPage() {
               <li className="flex items-start gap-2 text-slate-600"><span className="text-green-500 mt-0.5">✓</span> Full question bank</li>
               <li className="flex items-start gap-2 text-slate-600"><span className="text-green-500 mt-0.5">✓</span> All new-rules (Bharatiya Vayuyan) questions</li>
             </ul>
-            <Link
-              href="/checkout?plan=30days"
-              className="block text-center rounded-xl py-2.5 text-sm font-semibold text-white transition-colors hover:opacity-90"
-              style={{ backgroundColor: 'var(--clr-primary)' }}
-            >
-              Get 30 days →
-            </Link>
+            {PAYMENTS_PAUSED ? <PaymentPaused plan="30days" /> : (
+              <Link
+                href="/checkout?plan=30days"
+                className="block text-center rounded-xl py-2.5 text-sm font-semibold text-white transition-colors hover:opacity-90"
+                style={{ backgroundColor: 'var(--clr-primary)' }}
+              >
+                Get 30 days →
+              </Link>
+            )}
           </div>
 
           {/* 90 days */}
@@ -86,19 +90,23 @@ export default async function PricingPage() {
               <li className="flex items-start gap-2 text-slate-600"><span className="text-green-500 mt-0.5">✓</span> 90 days full access</li>
               <li className="flex items-start gap-2 text-slate-600"><span className="text-green-500 mt-0.5">✓</span> Covers a full exam cycle</li>
             </ul>
-            <Link
-              href="/checkout?plan=90days"
-              className="block text-center rounded-xl py-2.5 text-sm font-semibold text-white transition-colors hover:opacity-90"
-              style={{ backgroundColor: 'var(--clr-primary)' }}
-            >
-              Get 90 days →
-            </Link>
+            {PAYMENTS_PAUSED ? <PaymentPaused plan="90days" /> : (
+              <Link
+                href="/checkout?plan=90days"
+                className="block text-center rounded-xl py-2.5 text-sm font-semibold text-white transition-colors hover:opacity-90"
+                style={{ backgroundColor: 'var(--clr-primary)' }}
+              >
+                Get 90 days →
+              </Link>
+            )}
           </div>
         </div>
 
-        <p className="text-center text-xs text-slate-400 mt-8">
-          Payments processed securely via Razorpay: UPI, cards and net banking. Access starts as soon as you pay.
-        </p>
+        {!PAYMENTS_PAUSED && (
+          <p className="text-center text-xs text-slate-400 mt-8">
+            Payments processed securely via Razorpay: UPI, cards and net banking. Access starts as soon as you pay.
+          </p>
+        )}
         <p className="text-center text-xs mt-6" style={{ color: 'var(--clr-text-med)' }}>
           Questions are written for the DGCA syllabus and cite their source. Our Captain Panel of airline captains reviews questions and guides, starting with the most-missed.{' '}
           <Link href="/about" style={{ color: 'var(--clr-primary)', fontWeight: 600, textDecoration: 'none' }}>Learn more →</Link>

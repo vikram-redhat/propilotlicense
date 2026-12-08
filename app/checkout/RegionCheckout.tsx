@@ -1,5 +1,7 @@
 'use client'
 import CheckoutButton from './CheckoutButton'
+import PaymentPaused from '@/components/PaymentPaused'
+import { PAYMENTS_PAUSED } from '@/lib/payments'
 import { getRegion } from '@/lib/detect-region'
 import { amount as formatAmount } from '@/components/PriceTag'
 
@@ -35,7 +37,9 @@ export default function RegionCheckout({
         </div>
       </div>
 
-      <CheckoutButton plan={plan} amount={amount} currency={currency} amountDisplay={amountDisplay} />
+      {PAYMENTS_PAUSED
+        ? <PaymentPaused plan={plan} />
+        : <CheckoutButton plan={plan} amount={amount} currency={currency} amountDisplay={amountDisplay} />}
     </>
   )
 }

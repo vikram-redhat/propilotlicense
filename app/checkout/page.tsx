@@ -1,6 +1,7 @@
 import { redirect } from 'next/navigation'
 import Link from 'next/link'
 import RegionCheckout from './RegionCheckout'
+import { PAYMENTS_PAUSED } from '@/lib/payments'
 
 const PLANS = {
   '30days': { label: '30 Day Access', amount: 250, amountUsd: 3, days: 30 },
@@ -45,9 +46,11 @@ export default async function CheckoutPage({
             days={days}
           />
 
-          <p className="text-center text-xs text-slate-400 mt-4">
-            Secured by Razorpay · UPI · Cards · Net banking
-          </p>
+          {!PAYMENTS_PAUSED && (
+            <p className="text-center text-xs text-slate-400 mt-4">
+              Secured by Razorpay · UPI · Cards · Net banking
+            </p>
+          )}
         </div>
       </main>
     </div>
