@@ -32,3 +32,12 @@ export async function recordGrant(svc: SupabaseClient, grant: {
   }, { onConflict: 'razorpay_payment_id,source', ignoreDuplicates: true })
   if (error) console.error('[subscription_grants] write failed:', error.message, grant)
 }
+
+// The reverse: set the tier back to 'free' on every plan that has run out. The plan and
+// expiry stay, so the profile can still say "expired". Run by the cron (api/cron/dgca-notices).
+export async function expireLapsedPlans(svc: SupabaseClient): Promise<number> {
+  const { data, error } = await svc.from('profiles').update({ subscription_tier: 'free' })
+    .eq('subscription_tier', 'paid').lte('subscription_expires_at', new Date().toISOString()).select('id')
+  if (error) console.error('[subscriptions] expiring lapsed plans failed:', error.message)
+  return data?.length ?? 0
+}

@@ -1,5 +1,6 @@
 import { createServiceClient } from '@/lib/supabase'
 import { sendOwnerEmail } from '@/lib/email'
+import { expireLapsedPlans } from '@/lib/subscription-grants'
 import { pingIndexNow } from '@/lib/indexnow'
 import { DGCA_EXAMS, sessionById } from '@/lib/dgca-exams'
 import { EXAM_RESULTS_PATH, UPDATES_PATH } from '@/lib/dgca-updates'
@@ -46,6 +47,9 @@ export async function GET(req: Request) {
   const test = inject.length > 0
   const trigger = test ? 'test' : /vercel-cron/i.test(req.headers.get('user-agent') ?? '') ? 'cron' : 'manual'
   const db = createServiceClient()
+
+  // Not about notices: the twice-daily run also ends paid plans that have expired.
+  if (!dry && !test) await expireLapsedPlans(db)
 
   const { data: recent, error: readError } = await db.from('dgca_notice_snapshots')
     .select('ran_at, ok, error, notices, emailed, email_error, trigger').order('ran_at', { ascending: false }).limit(20)

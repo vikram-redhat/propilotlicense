@@ -4,8 +4,8 @@
 // - the Act PDF link, added to the Key facts Act number row (data-cta="bva-pdf");
 // - real hrefs on the Key facts Niyam link and the Related links (data-cta="bva-guide");
 // - added 20 Nov 2026 (the new-rules conversion brief): a "Test yourself" line after the PDF
-//   link (data-cta="adhiniyam-pdf-nudge"), the quiz's place after "What changed from the
-//   Aircraft Act, 1934" (<!--NEW_RULES_QUIZ-->, where page.tsx renders
+//   link (data-cta="adhiniyam-pdf-nudge"), the quiz's place after the Key facts
+//   table (<!--NEW_RULES_QUIZ-->, where page.tsx renders
 //   components/guides/NewRulesQuiz.tsx), and the bottom CTA into the new-rules set
 //   ({{NEW_RULES_HREF}}, data-cta="adhiniyam-bottom").
 // The editorial content goes to the Captain Panel for review: don't edit it here.
@@ -37,6 +37,8 @@ export const ARTICLE_HTML = String.raw`
       <tr><td><strong>Maximum punishment</strong></td><td>Generally up to 2 years' imprisonment, a fine up to ₹1 crore, or both. Up to 3 years for slaughter or waste dumping near aerodromes, and for disobeying an emergency order.</td></tr>
     </tbody>
   </table>
+
+  <!--NEW_RULES_QUIZ-->
 
   <h2>Act and rules: what the Adhiniyam does</h2>
   <p>"Adhiniyam" means Act. The Adhiniyam is passed by Parliament and gives the Central Government its powers: to set up the regulators, to make rules, to detain aircraft, to control obstacles near aerodromes, and to punish offences. The detailed requirements pilots work with, such as licences, documents, alcohol limits and cabin crew, are in the rules made under it, which are the Bharatiya Vayuyan Niyam, 2026 ("Niyam" means Rules).</p>
@@ -128,8 +130,6 @@ export const ARTICLE_HTML = String.raw`
     <li><strong>A second level of appeal.</strong> Appeals go to a first and then a second appellate officer, and orders of the DGCA and BCAS Directors General go directly to the Central Government (section 33).</li>
     <li><strong>What didn't change:</strong> DGCA, BCAS and AAIB were already statutory bodies, and the ₹1 crore maximum fine dates from the 2020 amendment of the 1934 Act.</li>
   </ul>
-
-  <!--NEW_RULES_QUIZ-->
 
   <h2>All 43 sections</h2>
   <table class="data-table">

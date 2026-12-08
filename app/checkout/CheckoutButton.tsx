@@ -44,6 +44,19 @@ interface RazorpayErrorResponse {
   }
 }
 
+// The layout loads checkout.js lazily, so an early click can beat it, and an ad blocker can stop
+// it. Make sure it's there before creating an order.
+async function loadRazorpay(): Promise<void> {
+  if (window.Razorpay) return
+  await new Promise<void>(resolve => {
+    const script = document.createElement('script')
+    script.src = 'https://checkout.razorpay.com/v1/checkout.js'
+    script.onload = script.onerror = () => resolve()
+    document.head.appendChild(script)
+  })
+  if (!window.Razorpay) throw new Error('The payment window couldn’t load. Turn off any ad blocker for this site and try again, or email help@propilotlicence.com.')
+}
+
 export default function CheckoutButton({
   plan,
   amount,
@@ -71,6 +84,8 @@ export default function CheckoutButton({
     }
 
     try {
+      await loadRazorpay()
+
       // 1. Create order on server
       const orderRes = await fetch('/api/payment/create-order', {
         method: 'POST',

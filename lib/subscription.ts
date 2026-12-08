@@ -2,10 +2,12 @@ import type { Profile } from '@/lib/types'
 
 export type SubscriptionStatus = 'free' | 'active' | 'expired'
 
+// Access is decided by the expiry, not the tier alone: a lapsed plan's tier stays 'paid' until
+// the twice-daily cron sets it to 'free' (expireLapsedPlans), and reads as expired either way.
 export function getSubscriptionStatus(profile: Profile | null): SubscriptionStatus {
-  if (!profile || profile.subscription_tier !== 'paid') return 'free'
-  if (!profile.subscription_expires_at) return 'free'
-  return new Date(profile.subscription_expires_at) > new Date() ? 'active' : 'expired'
+  if (!profile?.subscription_expires_at) return 'free'
+  if (new Date(profile.subscription_expires_at) <= new Date()) return 'expired'
+  return profile.subscription_tier === 'paid' ? 'active' : 'free'
 }
 
 export function isSubscribed(profile: Profile | null): boolean {

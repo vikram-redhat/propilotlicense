@@ -11,7 +11,7 @@ import {
   isTheoryResult, latestResults, portalStatus, resultSessionName, sessionById, sessionsInYear, todayInIndia, upcomingSessions, type ExamSession,
 } from '@/lib/dgca-exams'
 import { getDgcaResults, getLastChecked } from '@/lib/dgca-results'
-import { EXAM_RESULTS_PATH, shortSessionName } from '@/lib/dgca-updates'
+import { EXAM_RESULTS_PATH } from '@/lib/dgca-updates'
 import { ARTICLE_HTML } from './articleBody'
 import styles from './styles.module.css'
 
@@ -23,22 +23,7 @@ const PATH = '/guides/dgca-exam-guides/dgca-exam-dates'
 // state client-side.
 export const revalidate = 3600
 
-// The description names the next regular session, from the data (so it rolls over with the
-// page): "Next DGCA exam: Regular Session 04, 15–19 Dec 2026. Every 2026 and 2027 session, ...".
-// Kept under 160 characters; the fixed description from lib/guides.ts when it can't be.
-function metaDescription(today: string): string {
-  const regular = upcomingSessions(today, 'regular')[0]
-  if (!regular) return POST.metaDescription
-  const { current, next } = calendarYears(today)
-  const years = [current?.year, next?.year].filter((y): y is number => !!y)
-  const every = years.length ? `Every ${years.join(' and ')} session` : 'Every session'
-  const text = `Next DGCA exam: ${shortSessionName(regular)}, ${formatRange(regular.examStart, regular.examEnd)}. ${every}, portal dates, centres and how to apply. Checked against DGCA twice a day.`
-  return text.length < 160 ? text : POST.metaDescription
-}
-
-export async function generateMetadata() {
-  return buildMetadata({ title: POST.metaTitle, description: metaDescription(todayInIndia()), path: PATH })
-}
+export const metadata = buildMetadata({ title: POST.metaTitle, description: POST.metaDescription, path: PATH })
 
 const e = escapeHtml
 

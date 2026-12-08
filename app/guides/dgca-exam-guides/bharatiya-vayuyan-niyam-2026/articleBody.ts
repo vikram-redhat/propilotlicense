@@ -7,7 +7,7 @@
 //   the first Related link;
 // - real hrefs on the Related links (data-cta="bvn-guide");
 // - added 20 Nov 2026 (the new-rules conversion brief): a "Test yourself" line after each PDF
-//   link (data-cta="niyam-pdf-nudge"), the quiz's place after the exam section
+//   link (data-cta="niyam-pdf-nudge"), the quiz's place after the Key facts table
 //   (<!--NEW_RULES_QUIZ-->, where page.tsx renders components/guides/NewRulesQuiz.tsx), the
 //   "How ProPilotLicence is handling the change" text with the live question count
 //   ({{NEW_RULES_COUNT}}), and the bottom CTA into the new-rules set ({{NEW_RULES_HREF}},
@@ -42,6 +42,8 @@ export const ARTICLE_HTML = String.raw`
       <tr><td><strong>Alcohol</strong></td><td>None within 12 hours of flight, and no detectable alcohol (rule 174)</td></tr>
     </tbody>
   </table>
+
+  <!--NEW_RULES_QUIZ-->
 
   <div class="callout blue">
     <strong>Until 31 December 2026, the Aircraft Rules, 1937 are still the law.</strong> The new rules take effect on 1 January 2027. For the exam, though, see below: DGCA papers are already moving to the new framework.
@@ -119,8 +121,6 @@ export const ARTICLE_HTML = String.raw`
       <tr><td>Licence requirements (SPL, PPL, CPL, ATPL, ratings)</td><td>First Schedule</td></tr>
     </tbody>
   </table>
-
-  <!--NEW_RULES_QUIZ-->
 
   <h2>The eight chapters</h2>
   <table class="data-table">
