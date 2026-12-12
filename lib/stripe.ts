@@ -54,6 +54,9 @@ export async function createCheckoutSession(o: {
   const meta = { plan: o.plan, userId: o.userId, currency: o.currency }
   return stripe<CheckoutSession>('checkout/sessions', {
     mode: 'payment',
+    // The live account has Managed Payments (Stripe as merchant of record) on by default, which
+    // refuses products without a tax code. We sell as ourselves, with no Stripe Tax.
+    managed_payments: { enabled: false },
     // No payment_method_types: Checkout shows the methods switched on in the Dashboard that
     // suit the currency (UPI for INR once Stripe approves it).
     line_items: [{
