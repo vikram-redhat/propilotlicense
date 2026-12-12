@@ -25,7 +25,14 @@ export const PRICES: Record<PayCurrency, Record<Plan, number>> = {
   USD: { '30days': 300, '90days': 650 },
 }
 
-// Shown under the Pay buttons.
+// Whether the live Stripe account offers UPI. Wording only: Checkout shows UPI by itself once
+// Stripe approves it (it was 'Ineligible' on 12 Dec 2026, escalated with Stripe). Set true then.
+export const STRIPE_UPI: boolean = false
+
+// Shown under the Pay buttons and on /pricing.
 export const PAYMENT_NOTE = PAYMENT_PROVIDER === 'stripe'
-  ? 'Secured by Stripe · UPI · Cards'
+  ? `Secured by Stripe · ${STRIPE_UPI ? 'UPI · Cards' : 'Cards'}`
   : 'Secured by Razorpay · UPI · Cards · Net banking'
+export const PAYMENT_METHODS_TEXT = PAYMENT_PROVIDER === 'stripe'
+  ? `Payments processed securely by Stripe: ${STRIPE_UPI ? 'UPI and cards' : 'debit and credit cards'}.`
+  : 'Payments processed securely via Razorpay: UPI, cards and net banking.'

@@ -5,7 +5,7 @@ import PriceTag, { DiscountTag } from '@/components/PriceTag'
 import { buildMetadata } from '@/lib/metadata'
 import { getHeaderAuthState } from '@/lib/supabase-server'
 import PaymentPaused from '@/components/PaymentPaused'
-import { PAYMENT_PROVIDER, PAYMENTS_PAUSED } from '@/lib/payments'
+import { PAYMENT_METHODS_TEXT, PAYMENTS_PAUSED } from '@/lib/payments'
 import { hubForExamType } from '@/lib/hub'
 
 export const metadata = buildMetadata({
@@ -104,7 +104,7 @@ export default async function PricingPage() {
 
         {!PAYMENTS_PAUSED && (
           <p className="text-center text-xs text-slate-400 mt-8">
-            {PAYMENT_PROVIDER === 'stripe' ? 'Payments processed securely by Stripe: UPI and cards.' : 'Payments processed securely via Razorpay: UPI, cards and net banking.'} Access starts as soon as you pay.
+            {PAYMENT_METHODS_TEXT} Access starts as soon as you pay.
           </p>
         )}
         <p className="text-center text-xs mt-6" style={{ color: 'var(--clr-text-med)' }}>
