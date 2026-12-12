@@ -1,7 +1,7 @@
 // The payment switch. true: every Pay button is replaced with "email us" (PaymentPaused) and
 // the order/checkout routes refuse. Set it to false, and push, to take payments online.
-// Paused 8 Dec 2026: Razorpay blocked, then closed, the merchant account.
-export const PAYMENTS_PAUSED: boolean = true
+// Paused 8 Dec 2026 (Razorpay blocked, then closed, the account); back on 12 Dec 2026 with Stripe.
+export const PAYMENTS_PAUSED: boolean = false
 
 // Who takes the payment when not paused. 'stripe': Stripe's hosted Checkout page (cards, and UPI
 // for INR once Stripe approves it); needs STRIPE_SECRET_KEY and STRIPE_WEBHOOK_SECRET.
