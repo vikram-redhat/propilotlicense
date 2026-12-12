@@ -1,5 +1,5 @@
 import { createAuthClient } from '@/lib/supabase-server'
-import { PAYMENTS_PAUSED, SUPPORT_EMAIL } from '@/lib/payments'
+import { PAYMENTS_PAUSED, PRICES, SUPPORT_EMAIL } from '@/lib/payments'
 
 export async function POST(req: Request) {
   // Also stops a checkout page that was open before the pause.
@@ -19,11 +19,6 @@ export async function POST(req: Request) {
     const currency = rawCurrency === 'USD' ? 'USD' : 'INR' // ponytail: default INR
     const days = plan === '90days' ? 90 : 30
 
-    // Smallest currency unit: paise for INR, cents for USD
-    const PRICES = {
-      INR: { '30days': 25000, '90days': 59900 },
-      USD: { '30days': 300, '90days': 650 },
-    } as const
     const amount = PRICES[currency][plan]
 
     // Create order via Razorpay REST API

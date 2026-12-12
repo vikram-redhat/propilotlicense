@@ -35,7 +35,7 @@ export default async function PrivacyPage() {
 
           <section>
             <h2 style={{ fontFamily: 'var(--font-outfit),sans-serif', fontSize: 20, fontWeight: 700, marginBottom: 10 }}>3. Payment data</h2>
-            <p>Payments are processed by Razorpay. We do not store card details. Razorpay&apos;s privacy policy governs data processed during payment.</p>
+            <p>Payments are processed by Stripe (earlier payments by Razorpay). We do not store card or UPI details. The payment processor&apos;s privacy policy governs data processed during payment.</p>
           </section>
 
           <section>

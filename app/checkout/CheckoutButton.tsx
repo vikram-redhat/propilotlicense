@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { supabase } from '@/lib/supabase'
 import { trackEvent } from '@/lib/analytics'
+import { PAYMENT_PROVIDER } from '@/lib/payments'
 
 declare global {
   interface Window {
@@ -83,7 +84,25 @@ export default function CheckoutButton({
       return
     }
 
+    // GA4 ecommerce: plan and value only (no user details).
+    const item = { item_id: plan, item_name: `${plan === '90days' ? '90' : '30'} Day Access`, price: amount, quantity: 1 }
+
     try {
+      if (PAYMENT_PROVIDER === 'stripe') {
+        // Stripe: the server makes a Checkout Session and we go to Stripe's page to pay. It comes
+        // back to /checkout/success, which confirms the payment and sends 'purchase'.
+        const res = await fetch('/api/payment/stripe/checkout', {
+          method: 'POST',
+          body: JSON.stringify({ plan, currency }),
+          headers: { 'Content-Type': 'application/json' },
+        })
+        const body = await res.json().catch(() => ({})) as { url?: string; error?: string }
+        if (!res.ok || !body.url) throw new Error(body.error || 'Couldn’t start the payment. Please try again.')
+        trackEvent('begin_checkout', { currency, value: amount, plan, items: [item] })
+        window.location.assign(body.url)
+        return
+      }
+
       await loadRazorpay()
 
       // 1. Create order on server
@@ -104,8 +123,6 @@ export default function CheckoutButton({
 
       const { orderId } = await orderRes.json()
 
-      // GA4 ecommerce: plan and value only (no user details).
-      const item = { item_id: plan, item_name: `${plan === '90days' ? '90' : '30'} Day Access`, price: amount, quantity: 1 }
       trackEvent('begin_checkout', { currency, value: amount, plan, items: [item] })
 
       // 2. Open Razorpay checkout modal

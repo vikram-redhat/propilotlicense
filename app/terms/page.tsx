@@ -80,7 +80,7 @@ export default function TermsPage() {
           <section className="mb-8">
             <h2 className="text-base font-bold text-slate-800 mb-3">6. Privacy</h2>
             <p className="text-sm text-slate-600 leading-relaxed mb-3">
-              When you create an account, we collect and store your email address and session history to provide the service. We do not sell your personal data. Payment processing is handled by Razorpay; we do not store card details.
+              When you create an account, we collect and store your email address and session history to provide the service. We do not sell your personal data. Payment processing is handled by Stripe (earlier payments by Razorpay); we do not store card or UPI details.
             </p>
             <p className="text-sm text-slate-600 leading-relaxed">
               For full details, see our <Link href="/privacy" className="font-medium hover:underline" style={{ color: 'var(--clr-primary)' }}>Privacy Policy</Link>.

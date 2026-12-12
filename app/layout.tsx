@@ -8,6 +8,7 @@ import LandingCapture from '@/components/LandingCapture'
 import { ThemeProvider } from '@/components/ThemeProvider'
 import { OrganizationSchema } from '@/components/schema/OrganizationSchema'
 import RegionPrompt from '@/components/RegionPrompt'
+import { PAYMENT_PROVIDER } from '@/lib/payments'
 import './globals.css'
 
 const outfit = Outfit({ subsets: ['latin'], variable: '--font-outfit', display: 'swap' })
@@ -31,10 +32,12 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <ThemeProvider>
           {children}
         </ThemeProvider>
-        <Script
-          src="https://checkout.razorpay.com/v1/checkout.js"
-          strategy="lazyOnload"
-        />
+        {PAYMENT_PROVIDER === 'razorpay' && (
+          <Script
+            src="https://checkout.razorpay.com/v1/checkout.js"
+            strategy="lazyOnload"
+          />
+        )}
         <Analytics />
         <SpeedInsights />
         <GoogleAnalytics />
