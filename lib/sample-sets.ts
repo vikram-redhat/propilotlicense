@@ -18,23 +18,23 @@ export type SampleSubject = {
   lower: string           // "air regulations", for running text
   h1: string
   code: string | null     // subjects.code; null for Human Performance (a chapter of Air Regulations)
-  intro: string           // PLACEHOLDER: the editor will supply 2–3 sentences per subject
+  intro: string           // the editor's 2–3 sentences on the paper
   subjectPath: string
 }
 
 export const SAMPLE_SUBJECTS: SampleSubject[] = [
   { slug: 'air-regulations', name: 'Air Regulations', lower: 'Air Regulations', h1: 'DGCA Air Regulations Questions with Answers', code: 'REG', subjectPath: '/subjects/air-regulations',
-    intro: 'Twenty questions from the DGCA Air Regulations paper, on the Bharatiya Vayuyan Niyam, 2026, with answers, explanations and the rule each one comes from. Try each question before you open its answer.' },
+    intro: "Air Regulations covers Indian aviation law (the Bharatiya Vayuyan Adhiniyam and Niyam, and DGCA's CARs) alongside the ICAO Annexes and the Chicago Convention. These 20 questions include the new rules that DGCA papers now test. Try each one before you open the answer." },
   { slug: 'aviation-meteorology', name: 'Meteorology', lower: 'meteorology', h1: 'DGCA Meteorology Questions with Answers', code: 'MET', subjectPath: '/subjects/aviation-meteorology',
-    intro: 'Twenty questions from the DGCA Meteorology paper, with answers, explanations and textbook references. Try each question before you open its answer.' },
+    intro: "DGCA Meteorology follows IC Joshi's Aviation Meteorology closely, from the atmosphere and pressure to clouds, thunderstorms and Indian climatology. These 20 questions are spread across the syllabus, each with an explanation and its textbook chapter." },
   { slug: 'air-navigation', name: 'Air Navigation', lower: 'Air Navigation', h1: 'DGCA Air Navigation Questions with Answers', code: 'NAV', subjectPath: '/subjects/air-navigation',
-    intro: 'Twenty questions from the DGCA Air Navigation paper, with answers, explanations and textbook references. Try each question before you open its answer.' },
+    intro: "Air Navigation is the most calculation-heavy CPL paper: the wind triangle, time, speed and distance, charts, and the navigation computer. These 20 questions cover the methods the exam tests most, each with a worked explanation." },
   { slug: 'technical-general', name: 'Technical General', lower: 'Technical General', h1: 'DGCA Technical General Questions with Answers', code: 'TECH', subjectPath: '/subjects/technical-general',
-    intro: 'Twenty questions from the DGCA Technical General paper, with answers, explanations and textbook references. Try each question before you open its answer.' },
+    intro: "Technical General covers principles of flight, aircraft engines and systems, and aircraft performance. These 20 questions are spread across those areas, each with an explanation of the principle behind the answer." },
   { slug: 'radio-aids-instruments', name: 'Radio Aids and Instruments', lower: 'Radio Aids and Instruments', h1: 'DGCA Radio Aids and Instruments Questions with Answers', code: 'RADIOAIDSINSTRUMENTS', subjectPath: '/subjects/radio-aids-instruments',
-    intro: 'Twenty questions from the DGCA Radio Aids and Instruments paper, with answers, explanations and textbook references. Try each question before you open its answer.' },
+    intro: "Radio Aids and Instruments covers the navigation aids (VOR, NDB, DME and ILS) and the flight instruments a pilot relies on. These 20 questions test how they work and where they go wrong, each with an explanation." },
   { slug: 'human-performance', name: 'Human Performance', lower: 'Human Performance', h1: 'DGCA Human Performance Questions with Answers', code: null, subjectPath: HUMAN_PERFORMANCE.subjectPath,
-    intro: 'Twenty Human Performance and Limitations questions, examined in the DGCA Air Regulations paper, with answers, explanations and textbook references. Try each question before you open its answer.' },
+    intro: "Human Performance (human factors) is part of the Air Regulations syllabus: how the body and mind work in flight, from hypoxia and vision to fatigue, stress and decision-making. These 20 questions cover the topics DGCA papers ask about most." },
 ]
 export const sampleSubject = (slug: string) => SAMPLE_SUBJECTS.find(s => s.slug === slug)
 export const samplePath = (slug: string) => `${QUESTIONS_PATH}/${slug}`
