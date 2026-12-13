@@ -1,3 +1,4 @@
+import { niyamLastmod } from '@/lib/niyam'
 import type { MetadataRoute } from 'next'
 import { SUBJECTS } from '@/lib/subjects'
 import { BOOKS } from '@/lib/books'
@@ -59,7 +60,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   const subjectPages: MetadataRoute.Sitemap = SUBJECTS.map((s) => ({
     url: `${BASE}/subjects/${s.slug}`,
-    lastModified: laterDate(s.updatedAt, db.bySubjectCode[s.code]),
+    lastModified: laterDate(s.updatedAt, db.bySubjectCode[s.code], s.slug === 'air-regulations' ? niyamLastmod() : undefined),
     changeFrequency: 'monthly' as const,
     priority: 0.8,
   }))
@@ -76,6 +77,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     url: `${BASE}/books/${b.slug}`,
     lastModified: laterDate(
       b.updatedAt,
+      b.slug === 'rk-bali-air-regulations' ? niyamLastmod() : undefined,
       db.byBookId[bookIdOf(b)],
       ...chapters.filter(c => c.bookSlug === b.slug).map(c => c.page.updatedAt),
     ),
@@ -95,7 +97,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const guidePostPages: MetadataRoute.Sitemap = GUIDE_SERIES.flatMap((series) =>
     series.posts.map((post) => ({
       url: `${BASE}${postHref(series, post)}`,
-      lastModified: DGCA_EXAM_GUIDE_SLUGS.has(post.slug) ? dgcaExamGuideUpdatedAt(post.updatedAt, lastChecked) : post.updatedAt,
+      lastModified: DGCA_EXAM_GUIDE_SLUGS.has(post.slug) ? dgcaExamGuideUpdatedAt(post.updatedAt, lastChecked)
+        : post.slug === 'dgca-cpl-books' ? laterDate(post.updatedAt, niyamLastmod()) : post.updatedAt,
       changeFrequency: 'monthly' as const,
       priority: 0.75,
     }))

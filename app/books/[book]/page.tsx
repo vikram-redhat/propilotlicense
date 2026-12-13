@@ -1,3 +1,5 @@
+import { applyInForce } from '@/lib/niyam'
+import { RK_BALI_FAQ_SWAPS } from '@/lib/niyam-swaps'
 import { notFound } from 'next/navigation'
 import Link from 'next/link'
 import LandingHeader from '@/components/LandingHeader'
@@ -98,7 +100,8 @@ export default async function BookPage({ params }: { params: Promise<{ book: str
   const book = getBookBySlug(slug)
   if (!book) notFound()
   const [{ chapters, edition }, questionCount] = await Promise.all([loadChapters(book), bookQuestionTotal(book.slug)])
-  const faqs = book.faqs.map(f => ({ q: f.q, a: faqAnswer(f.a, chapters) }))
+  // RK Bali's FAQs mention the new rules: switched once they're in force (lib/niyam-swaps.ts).
+  const faqs = book.faqs.map(f => ({ q: f.q, a: faqAnswer(book.slug === 'rk-bali-air-regulations' ? applyInForce(f.a, RK_BALI_FAQ_SWAPS.filter(([before]) => f.a.includes(before)), `/books/${book.slug}`) : f.a, chapters) }))
 
   const url = `https://www.propilotlicence.com/books/${book.slug}`
   const courseDescription = bySyllabus(book)

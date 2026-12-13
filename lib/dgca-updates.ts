@@ -62,7 +62,8 @@ export function dgcaTimeline(today: string, results: ResultNotice[]) {
   }
   for (const u of DGCA_EXAMS.updates) {
     if (u.date > today) coming.push({ date: u.date, type: 'rule', title: u.title, url: u.url, detail: u.countdown ? daysToGo(daysBetween(today, u.date)) : undefined })
-    else past.push({ date: u.date, type: 'rule', title: u.title, url: u.url })
+    // Past tense once it has happened: "… comes into force" becomes "… came into force".
+    else past.push({ date: u.date, type: 'rule', title: u.title.replace(' comes into force', ' came into force'), url: u.url })
   }
   coming.sort((a, b) => a.date.localeCompare(b.date))
   past.sort((a, b) => b.date.localeCompare(a.date))

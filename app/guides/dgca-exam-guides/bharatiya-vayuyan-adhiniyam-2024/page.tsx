@@ -4,6 +4,8 @@ import SiteFooter from '@/components/SiteFooter'
 import { ArticleSchema } from '@/components/schema/ArticleSchema'
 import { FAQSchema } from '@/components/schema/FAQSchema'
 import { buildMetadata } from '@/lib/metadata'
+import { applyInForce } from '@/lib/niyam'
+import { ADHINIYAM_GUIDE_SWAPS } from '@/lib/niyam-swaps'
 import { Breadcrumb } from '@/components/guides/ArticleKit'
 import { faqsFromHtml } from '@/lib/chapter-pages'
 import { getPost } from '@/lib/guides'
@@ -19,15 +21,15 @@ const POST = getPost('dgca-exam-guides', 'bharatiya-vayuyan-adhiniyam-2024')!
 const PATH = '/guides/dgca-exam-guides/bharatiya-vayuyan-adhiniyam-2024'
 const H1 = 'Bharatiya Vayuyan Adhiniyam 2024: The New Aircraft Act Explained for Pilots'
 
-export const metadata = buildMetadata({
-  title: POST.metaTitle,
-  description: POST.metaDescription,
-  path: PATH,
-})
+// At request time: the description and dates switch when the Niyam comes into force (lib/niyam.ts).
+export async function generateMetadata() {
+  return buildMetadata({ title: POST.metaTitle, description: POST.metaDescription, path: PATH })
+}
 
-// The visible "Updated" date in the byline is generated from updatedAt.
-const baseHtml = ARTICLE_HTML.replace('{{UPDATED}}',
-  new Date(POST.updatedAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }))
+// The visible "Updated" date comes from updatedAt, and the future-tense sentences switch once
+// the Niyam is in force (ADHINIYAM_GUIDE_SWAPS, lib/niyam-swaps.ts): both per request, not at start-up.
+const pageHtml = () => applyInForce(ARTICLE_HTML.replace('{{UPDATED}}',
+  new Date(POST.updatedAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })), ADHINIYAM_GUIDE_SWAPS, PATH)
 const QUIZ_MARKER = '<!--NEW_RULES_QUIZ-->'
 
 export default async function BharatiyaVayuyanAdhiniyamPage() {
@@ -39,7 +41,7 @@ export default async function BharatiyaVayuyanAdhiniyamPage() {
   // The bottom CTA and the quiz's end link go into the new-rules set (through signup when
   // logged out); the quiz renders at QUIZ_MARKER, or not at all if its questions can't be read.
   const ctaHref = newRulesHref(isLoggedIn)
-  const html = baseHtml
+  const html = pageHtml()
     .replace('{{NEW_RULES_HREF}}', ctaHref)
     .replace('{{NEW_RULES_COUNT}} ', count ? `${count} ` : '')
   const [before, after] = html.split(QUIZ_MARKER)

@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { isNiyamInForce } from '@/lib/niyam'
 
 // Points readers of national aviation law at the Bharatiya Vayuyan Niyam guide, then the
 // Adhiniyam (2024 Act) guide. Used on
@@ -8,10 +9,11 @@ export const BVN_GUIDE_PATH = '/guides/dgca-exam-guides/bharatiya-vayuyan-niyam-
 export const BVA_GUIDE_PATH = '/guides/dgca-exam-guides/bharatiya-vayuyan-adhiniyam-2024'
 
 export default function BvnNotice({ variant = 'block', style }: { variant?: 'block' | 'line'; style?: React.CSSProperties }) {
+  const inForce = isNiyamInForce()
   const text = (
     <>
-      <strong style={{ color: 'var(--clr-text)', fontWeight: 600 }}>New rules from 1 January 2027:</strong>{' '}
-      the Bharatiya Vayuyan Niyam, 2026 replaces the Aircraft Rules, 1937.{' '}
+      <strong style={{ color: 'var(--clr-text)', fontWeight: 600 }}>{inForce ? 'New rules in force since 1 January 2027:' : 'New rules from 1 January 2027:'}</strong>{' '}
+      the Bharatiya Vayuyan Niyam, 2026 {inForce ? 'has replaced' : 'replaces'} the Aircraft Rules, 1937.{' '}
       <Link href={BVN_GUIDE_PATH} data-cta="bvn-notice" style={{ color: 'var(--clr-primary)', fontWeight: 600, textDecoration: 'underline', textUnderlineOffset: 2 }}>
         What it means for pilots and the DGCA exam →
       </Link>

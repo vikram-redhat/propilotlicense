@@ -1,3 +1,4 @@
+import { now } from '@/lib/niyam'
 import raw from '@/lib/data/dgca-exam-sessions.json'
 
 // DGCA exam sessions, venues and other dated updates, from lib/data/dgca-exam-sessions.json:
@@ -71,8 +72,8 @@ export const SESSION_TYPE_LABEL: Record<SessionType, string> = {
 }
 
 // Today's date in India (YYYY-MM-DD): sessions and portal windows roll over at midnight IST.
-export function todayInIndia(now = new Date()): string {
-  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata', year: 'numeric', month: '2-digit', day: '2-digit' }).format(now)
+export function todayInIndia(at: Date = now()): string {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata', year: 'numeric', month: '2-digit', day: '2-digit' }).format(at)
 }
 
 function parts(iso: string) {

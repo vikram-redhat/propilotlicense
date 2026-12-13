@@ -1,6 +1,7 @@
 'use client'
 import { useState, useRef, useEffect, useMemo } from 'react'
 import Link from 'next/link'
+import { isNiyamInForce } from '@/lib/niyam'
 import { useRouter } from 'next/navigation'
 import { createBrowserClient } from '@supabase/ssr'
 import { useTheme } from '@/components/ThemeProvider'
@@ -22,12 +23,14 @@ const DEFAULT_SUBJECTS: NavSubject[] = [
   ['RADIOAIDSINSTRUMENTS', 'Radio Aids and Instruments', '/subjects/radio-aids-instruments'],
 ].map(([key, title, href]) => ({ key, title, href, hrefLoggedIn: href }))
   .concat({ key: 'A320FAMILY', title: 'Airbus A320', href: '/guides/a320-systems', hrefLoggedIn: '/atpl' })
-// The DGCA Updates menu: what's changing at DGCA now (the hub is /dgca-updates).
-const NAV_UPDATES = [
+// The DGCA Updates menu: what's changing at DGCA now (the hub is /dgca-updates). A function,
+// so its label is worked out when the header renders, not once when the module loads.
+const navUpdates = () => [
   { label: 'Exam dates and centres', href: '/guides/dgca-exam-guides/dgca-exam-dates' },
   { label: 'Exam results', href: '/guides/dgca-exam-guides/dgca-exam-results' },
   { label: 'Pariksha notice board', href: '/dgca-pariksha-notice-board' },
-  { label: 'New rules from 2027', href: '/guides/dgca-exam-guides/bharatiya-vayuyan-niyam-2026' },
+  // The label switches when the Niyam comes into force (lib/niyam.ts).
+  { label: isNiyamInForce() ? 'New rules in force' : 'New rules from 2027', href: '/guides/dgca-exam-guides/bharatiya-vayuyan-niyam-2026' },
   { label: 'The 2024 Act', href: '/guides/dgca-exam-guides/bharatiya-vayuyan-adhiniyam-2024' },
 ]
 const NAV_BOOKS = [
@@ -207,7 +210,7 @@ export default function LandingHeader({ name: initialName, isLoggedIn: initialIs
                 <Chevron />
               </button>
                 <div hidden={!updatesMenuOpen} style={{ position: 'absolute', left: 0, marginTop: 12, width: 230, background: '#fff', borderRadius: 12, border: '1px solid var(--clr-border)', boxShadow: '0 8px 24px rgba(0,0,0,0.08)', overflow: 'hidden', zIndex: 50 }}>
-                  {NAV_UPDATES.map((u, i) => (
+                  {navUpdates().map((u, i) => (
                     <Link key={u.href} href={u.href} data-cta="nav-updates" onClick={() => setUpdatesMenuOpen(false)} style={{ ...menuLink, ...(i === 0 ? { borderTop: 'none' } : {}) }}>
                       {u.label}
                     </Link>
@@ -326,7 +329,7 @@ export default function LandingHeader({ name: initialName, isLoggedIn: initialIs
               </button>
               {drawerSection === 'updates' && (
                 <div style={{ borderBottom: '1px solid var(--clr-border)', paddingBottom: 6 }}>
-                  {NAV_UPDATES.map(u => (
+                  {navUpdates().map(u => (
                     <Link key={u.href} href={u.href} data-cta="nav-updates" onClick={closeDrawer} style={drawerSubLink}>{u.label}</Link>
                   ))}
                   <Link href="/dgca-updates" data-cta="nav-updates" onClick={closeDrawer} style={{ ...drawerSubLink, fontWeight: 600 }}>All DGCA updates</Link>
