@@ -6,6 +6,8 @@
 //   {{CALENDAR_NEXT_YEAR}}: the source's DATA REGIONs, in place of its mock-ups (until next
 //   year's calendar is out, CALENDAR_NEXT_YEAR is "DGCA exam dates <year>" with how the year
 //   before opened, from the data);
+// - {{CALENDAR_RELEASE_FAQ}}: "When will the DGCA <year> exam calendar be released?", answered from
+//   the data once the calendar is published (approved from the notice check's email);
 // - {{CENTRES_FAQ}}: the "Where are the DGCA exam centres?" answer, its cities from the venue data;
 // - "On exam day" and "How to apply": DGCA's Regular Session 04 instructions added 13 Dec 2026;
 // - {{JANUARY_FAQ}}: "When are the DGCA exams in January <year>?" (added 13 Dec 2026), the same
@@ -102,8 +104,7 @@ export const ARTICLE_HTML = String.raw`
   <p class="faq-q">I missed the Pariksha portal window. Can I still apply?</p>
   <p>No. DGCA doesn't accept applications after the portal closes. Apply for the next regular or on-demand session instead.</p>
 
-  <p class="faq-q">When will the DGCA 2027 exam calendar be released?</p>
-  <p>DGCA hasn't published it yet. It usually appears around the turn of the year, and we'll add it to this page as soon as it's out.</p>
+{{CALENDAR_RELEASE_FAQ}}
 
 {{JANUARY_FAQ}}
 

@@ -163,7 +163,7 @@ function publishedLine(p: Published): string {
   }
 }
 
-export function changesEmail(allChanges: Change[], opts: { firstRun: boolean; found: number; afterYear: number; published?: Published[]; test?: boolean }): { subject: string; html: string; text: string } {
+export function changesEmail(allChanges: Change[], opts: { firstRun: boolean; found: number; afterYear: number; published?: Published[]; test?: boolean; extraHtml?: string; extraText?: string }): { subject: string; html: string; text: string } {
   const published = opts.published ?? []
   // Pilot-board results are listed once, at the top (needing attention first), not again
   // under their group.
@@ -182,7 +182,7 @@ export function changesEmail(allChanges: Change[], opts: { firstRun: boolean; fo
   const intro = opts.firstRun
     ? `First run of the check: there is no earlier list to compare with, so every notice on the Pariksha home page is listed (${opts.found}). From the next check, only new or changed notices are emailed.`
     : changes.length
-      ? `${changes.length} ${published.length ? 'other ' : ''}new or changed notice${changes.length === 1 ? '' : 's'} on the Pariksha home page since the last check. Update lib/data/dgca-exam-sessions.json from these.`
+      ? `${changes.length} ${published.length ? 'other ' : ''}new or changed notice${changes.length === 1 ? '' : 's'} on the Pariksha home page since the last check.`
       : 'No other new or changed notices since the last check.'
 
   const resultCard = (p: Published) => `<div style="margin:0 0 14px;padding:12px 14px;background:${NEEDS_ATTENTION.has(p.status) ? '#fdecea' : '#eaf6ee'};border-radius:8px;font-size:14px;line-height:1.5;">
@@ -205,13 +205,15 @@ ${p.hideLink ? `<div style="margin-top:10px;"><a href="${esc(p.hideLink)}" style
 <div style="max-width:640px;margin:0 auto;background:#fff;border:1px solid #e2e4ea;border-radius:12px;padding:24px;">
 <h1 style="font-size:18px;margin:0 0 12px;">DGCA notice check${opts.test ? ' (test run)' : ''}</h1>
 ${resultsHtml}
-${years.length ? `<p style="margin:0 0 14px;padding:12px 14px;background:#fdf4dc;border-left:3px solid #c47d00;font-size:14px;"><strong>The ${years.join(', ')} exam calendar link has appeared.</strong> Add it to the calendars in the data file, with its sessions.</p>` : ''}
+${years.length ? `<p style="margin:0 0 14px;padding:12px 14px;background:#fdf4dc;border-left:3px solid #c47d00;font-size:14px;"><strong>The ${years.join(', ')} exam calendar link has appeared.</strong></p>` : ''}
+${opts.extraHtml ?? ''}
 <p style="font-size:14px;line-height:1.6;color:#353a47;margin:0 0 18px;">${esc(intro)}</p>
 ${sections.map(s => `<h2 style="font-size:15px;margin:18px 0 8px;">${s.g} (${s.items.length})</h2><ul style="padding-left:18px;margin:0;font-size:14px;line-height:1.5;">${s.items.map(item).join('')}</ul>`).join('\n')}
 <p style="font-size:12px;color:#6b7080;margin:22px 0 0;">Source: <a href="${PARIKSHA_HOME}" style="color:#6b7080;">${PARIKSHA_HOME}</a></p>
 </div></body></html>`
   const text = [
     subject, '',
+    ...(opts.extraText ? [opts.extraText] : []),
     ...([['Pilot result NOT published (needs attention)', attention], ['New result notices published (Pilot board)', done]] as const)
       .filter(([, list]) => list.length)
       .flatMap(([heading, list]) => [heading, ...list.flatMap(p => [`- ${p.title}`, ...(p.url ? [`  ${p.url}`] : []), `  ${NEEDS_ATTENTION.has(p.status) ? 'Reason: ' : ''}${publishedLine(p)}`, ...(p.hideLink ? [`  Hide this (no login, works for 7 days): ${p.hideLink}`] : [])]), '']),

@@ -1,7 +1,7 @@
 'use client'
 import { useEffect, useState, useSyncExternalStore } from 'react'
 import Link from 'next/link'
-import { todayInIndia, type ResultNotice } from '@/lib/dgca-exams'
+import { setExamData, todayInIndia, type ResultNotice } from '@/lib/dgca-exams'
 import { updatesBarMessage } from '@/lib/dgca-updates'
 
 // One line under the header on every public page (rendered by LandingHeader), saying what's
@@ -39,11 +39,24 @@ function loadResults() {
   return resultsRequest
 }
 
+// The live sessions and calendars (Supabase, through /api/dgca-sessions): until they arrive the
+// message is worked out from the copy built into the page.
+let sessionsRequest: Promise<boolean> | null = null
+function loadSessions() {
+  sessionsRequest ??= fetch('/api/dgca-sessions')
+    .then(r => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
+    .then(d => { if (Array.isArray(d?.sessions) && d.sessions.length) setExamData(d); return true })
+    .catch(() => { sessionsRequest = null; return false })
+  return sessionsRequest
+}
+
 export default function UpdatesBar() {
   const [results, setResults] = useState<ResultNotice[]>([])
+  const [, setSessionsLoaded] = useState(false)
   useEffect(() => {
     let live = true
     loadResults().then(r => { if (live) setResults(r) })
+    loadSessions().then(ok => { if (live && ok) setSessionsLoaded(true) })
     return () => { live = false }
   }, [])
   // Worked out on each render from today's date in India, so a page cached yesterday still

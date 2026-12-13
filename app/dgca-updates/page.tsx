@@ -5,6 +5,7 @@ import SiteFooter from '@/components/SiteFooter'
 import { buildMetadata } from '@/lib/metadata'
 import { formatLongDate, formatShortDate, todayInIndia } from '@/lib/dgca-exams'
 import { getDgcaResults, getLastChecked } from '@/lib/dgca-results'
+import { refreshExamData } from '@/lib/dgca-sessions'
 import { dgcaTimeline, TYPE_LABEL, UPDATES_PATH, type TimelineItem } from '@/lib/dgca-updates'
 import { NOTICE_BOARD_PATH } from '@/lib/notice-board'
 
@@ -45,7 +46,7 @@ function Item({ item }: { item: TimelineItem }) {
 }
 
 export default async function DgcaUpdatesPage() {
-  const [results, lastChecked] = await Promise.all([getDgcaResults(), getLastChecked()])
+  const [results, lastChecked] = await Promise.all([getDgcaResults(), getLastChecked(), refreshExamData()])
   const { coming, recent, earlier } = dgcaTimeline(todayInIndia(), results)
   const h2 = { fontFamily: 'var(--font-outfit),sans-serif', fontSize: 20, fontWeight: 700, color: 'var(--clr-text)', margin: '36px 0 4px' }
   const list = { listStyle: 'none', padding: 0, margin: 0 }

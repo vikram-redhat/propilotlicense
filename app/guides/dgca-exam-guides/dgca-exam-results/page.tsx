@@ -10,6 +10,7 @@ import { SUBJECTS } from '@/lib/subjects'
 import { questionTotalsOrFallback } from '@/lib/live-counts'
 import { dgcaExamGuideUpdatedAt, awaitingResults, escapeHtml, formatLongDate, formatRange, formatShortDate, latestResults, resultSessionName, todayInIndia } from '@/lib/dgca-exams'
 import { getDgcaResults, getLastChecked } from '@/lib/dgca-results'
+import { refreshExamData } from '@/lib/dgca-sessions'
 import { ARTICLE_HTML } from './articleBody'
 import styles from '../dgca-exam-dates/styles.module.css'
 
@@ -31,6 +32,8 @@ const e = escapeHtml
 
 export default async function DgcaExamResultsPage() {
   const today = todayInIndia()
+  // Live sessions first (the "awaiting" list and session names read them).
+  await refreshExamData()
   const [lastChecked, results, totals] = await Promise.all([getLastChecked(), getDgcaResults(), questionTotalsOrFallback()])
 
   const latest = `  <table class="data-table">

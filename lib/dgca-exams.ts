@@ -65,6 +65,18 @@ export const DGCA_EXAMS: ExamData = {
   updates: [...(data.updates as DgcaUpdate[])].sort((a, b) => a.date.localeCompare(b.date)),
 }
 
+// Sessions and calendars now live in Supabase (dgca_sessions, dgca_calendars; live rows only),
+// loaded by lib/dgca-sessions.ts (server) or /api/dgca-sessions (the updates bar, in the
+// browser), which put them here with setExamData before the helpers below run. Every reader
+// gets the same live data, so sharing this one object is safe. Until the tables exist (or if
+// they can't be read) the file's own sessions and calendars stay in place.
+export const FILE_SESSIONS: ExamSession[] = [...DGCA_EXAMS.sessions]
+export const FILE_CALENDARS: ExamData['calendars'] = [...DGCA_EXAMS.calendars]
+export function setExamData(d: { sessions: ExamSession[]; calendars: ExamData['calendars'] }) {
+  DGCA_EXAMS.sessions = [...d.sessions].sort((a, b) => a.examStart.localeCompare(b.examStart))
+  DGCA_EXAMS.calendars = [...d.calendars].sort((a, b) => a.year - b.year)
+}
+
 export const SESSION_TYPE_LABEL: Record<SessionType, string> = {
   regular: 'Regular',
   olode: 'On-demand (OLODE)',

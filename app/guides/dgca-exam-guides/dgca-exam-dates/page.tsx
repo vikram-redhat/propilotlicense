@@ -11,6 +11,7 @@ import {
   isTheoryResult, latestResults, portalStatus, resultSessionName, sessionById, sessionsInYear, todayInIndia, upcomingSessions, type ExamSession,
 } from '@/lib/dgca-exams'
 import { getDgcaResults, getLastChecked } from '@/lib/dgca-results'
+import { refreshExamData } from '@/lib/dgca-sessions'
 import { EXAM_RESULTS_PATH } from '@/lib/dgca-updates'
 import { ARTICLE_HTML } from './articleBody'
 import styles from './styles.module.css'
@@ -48,6 +49,8 @@ function calendarRegion(year: number, url: string | null, today: string): string
 }
 
 export default async function DgcaExamDatesPage() {
+  // Live sessions and calendars from Supabase first: everything below reads them.
+  await refreshExamData()
   const today = todayInIndia()
   const [lastChecked, results] = await Promise.all([getLastChecked(), getDgcaResults()])
 
@@ -80,6 +83,14 @@ ${[...byCity].sort(([a], [b]) => a.localeCompare(b)).map(([city, centres]) => ` 
   const calendarNextYear = next
     ? `  <h2>DGCA exam calendar ${next.year}</h2>\n${calendarRegion(next.year, next.url, today)}`
     : `  <h2>DGCA exam dates ${nextYear}</h2>\n  <p>${e(notYet)}</p>`
+  // Once next year's calendar is published: how it opens and the first regular session.
+  const nextSessions = next ? sessionsInYear(next.year) : []
+  const firstNext = (type: ExamSession['type']) => nextSessions.find(x => x.type === type)
+  const openers = (['olode', 'fir_afir', 'regular'] as const).map(firstNext).filter((x): x is ExamSession => !!x)
+  const calendarReleaseFaq = `  <p class="faq-q">When will the DGCA ${nextYear} exam calendar be released?</p>
+  <p>${e(next
+    ? `DGCA has published it. ${nextYear} has ${nextSessions.filter(x => x.type === 'regular').length} regular sessions, ${nextSessions.filter(x => x.type === 'olode').length} on-demand sessions and ${nextSessions.filter(x => x.type === 'fir_afir').length} FIR/AFIR oral sessions. The first are ${openers.map(x => `${x.name.replace(` of ${nextYear}`, '')} (${dayMonthRange(x.examStart, x.examEnd)})`).join(', ')}. See the ${nextYear} calendar above for every session.`
+    : "DGCA hasn't published it yet. It usually appears around the turn of the year, and we'll add it to this page as soon as it's out.")}</p>`
   const january = next ? sessionsInYear(next.year).filter(x => x.examStart.slice(5, 7) === '01') : []
   const januaryFaq = `  <p class="faq-q">When are the DGCA exams in January ${nextYear}?</p>
   <p>${e(next
@@ -115,6 +126,7 @@ ${[...byCity].sort(([a], [b]) => a.localeCompare(b)).map(([city, centres]) => ` 
     .replace('{{NEXT_REGULAR}}', nextRegular)
     .replace('{{JANUARY_FAQ}}', januaryFaq)
     .replace('{{CENTRES_FAQ}}', centresFaq)
+    .replace('{{CALENDAR_RELEASE_FAQ}}', calendarReleaseFaq)
 
   return (
     <div style={{ minHeight: '100vh', background: 'var(--clr-surface)', color: 'var(--clr-text)' }}>

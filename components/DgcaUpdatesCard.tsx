@@ -1,13 +1,15 @@
 import Link from 'next/link'
 import { formatLongDate, todayInIndia } from '@/lib/dgca-exams'
 import { dashboardUpdates, EXAM_DATES_PATH } from '@/lib/dgca-updates'
+import { refreshExamData } from '@/lib/dgca-sessions'
 
 // The CPL dashboard's small DGCA card (above the continue card): the next regular exam
 // session, and the new rules' countdown while it applies (lib/dgca-updates.ts). Clicks are
 // cta_location "dashboard-updates".
 const days = (n: number) => (n === 1 ? '1 day' : `${n} days`)
 
-export default function DgcaUpdatesCard() {
+export default async function DgcaUpdatesCard() {
+  await refreshExamData()
   const { nextExam, rule } = dashboardUpdates(todayInIndia())
   if (!nextExam && !rule) return null
   const link = { color: 'var(--clr-text)', textDecoration: 'none', fontWeight: 600 }
