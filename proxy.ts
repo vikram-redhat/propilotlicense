@@ -82,7 +82,8 @@ export async function proxy(request: NextRequest) {
     // The new-rules practice set and the sample-question pages' subject sessions are linked
     // for new students: signup first.
     const loginUrl = new URL(pathname === NEW_RULES_PATH || pathname.startsWith('/practice/subject/') ? '/signup' : '/login', request.url)
-    loginUrl.searchParams.set('next', pathname)
+    // Keep the query string, so a link like /admin/review?ids=… still works after signing in.
+    loginUrl.searchParams.set('next', pathname + request.nextUrl.search)
     return NextResponse.redirect(loginUrl)
   }
 
