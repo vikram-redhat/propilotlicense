@@ -99,6 +99,8 @@ export async function buildDigest(db: SupabaseClient): Promise<Digest> {
 
 // ── The email ───────────────────────────────────────────────────────────────────────────────
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
+// Google News gives its own date, not the source's: shown as "seen in news <date>".
+const when = (i: Item) => i.source === 'dgca' ? ist(i.publishedAt) : i.publishedAt ? `seen in news ${ist(i.publishedAt)}` : ''
 const ist = (iso: string | null) => iso ? new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata' }) : ''
 const pathOf = (u: string | null) => { try { return u ? new URL(u).pathname : '' } catch { return u ?? '' } }
 
@@ -161,15 +163,15 @@ function render(o: {
     T.push('', `SEARCH CONSOLE: ${KIND_LABEL[k].toUpperCase()} (${o.tables[k].length})`)
     for (const t of o.tables[k]) T.push(`- ${signalOf(t)}${t.queries.length > 1 ? ` [+${t.queries.length - 1} similar]` : ''}`, `  Ignore: ${ign(topicFps(t))}`)
   }
-  T.push('', `OFFICIAL (${o.official.length})`, ...o.official.map(i => `- ${ist(i.publishedAt)} ${i.publisher ?? ''}: ${i.title}\n  ${i.url}\n  Ignore: ${ign([itemFp(i)])}`))
-  T.push('', `NEWS (${o.news.length})`, ...o.news.map(i => `- ${ist(i.publishedAt)} ${i.publisher ?? ''}: ${i.title}\n  ${i.url}\n  Ignore: ${ign([itemFp(i)])}`))
+  T.push('', `OFFICIAL (${o.official.length})`, ...o.official.map(i => `- ${when(i)} · ${i.publisher ?? ''}: ${i.title}\n  ${i.url}\n  Ignore: ${ign([itemFp(i)])}`))
+  T.push('', `NEWS (${o.news.length})`, ...o.news.map(i => `- ${when(i)} · ${i.publisher ?? ''}: ${i.title}\n  ${i.url}\n  Ignore: ${ign([itemFp(i)])}`))
   T.push('', range, methodLine, ...sourceLines, '', 'Nothing here is published. Already-sent items are left out of later digests.')
 
   // HTML
   const h = (s: string) => `<h3 style="margin:24px 0 8px;font-size:15px">${s}</h3>`
   const a = (url: string, label: string) => `<a href="${esc(url)}" style="color:#1d4ed8">${esc(label)}</a>`
   const topicRows = (ts: Topic[]) => ts.length ? `<table style="border-collapse:collapse;font-size:13px;width:100%">${['<tr style="text-align:left;color:#64748b"><th>Topic</th><th>This week</th><th>28 days before</th><th>Best pos.</th><th>Page</th><th></th></tr>', ...ts.map(t => `<tr style="border-top:1px solid #e2e8f0"><td>${esc(t.label)}${t.queries.length > 1 ? `<br><span style="color:#64748b;font-size:12px">+${t.queries.length - 1} similar: ${esc(t.queries.slice(1, 4).join('; '))}</span>` : ''}</td><td>${t.week}</td><td>${t.prior}</td><td>${t.bestPosition?.toFixed(1) ?? ''}</td><td>${t.page ? a(t.page, pathOf(t.page)) : ''}</td><td>${ignA(topicFps(t))}</td></tr>`)].join('')}</table>` : '<p style="color:#64748b">None.</p>'
-  const itemList = (is: Item[]) => is.length ? `<ul style="padding-left:18px">${is.map(i => `<li>${esc(ist(i.publishedAt))} · ${esc(i.publisher ?? i.source)}: ${a(i.url, i.title)}${ignA([itemFp(i)])}</li>`).join('')}</ul>` : '<p style="color:#64748b">None.</p>'
+  const itemList = (is: Item[]) => is.length ? `<ul style="padding-left:18px">${is.map(i => `<li>${esc(when(i))} · ${esc(i.publisher ?? i.source)}: ${a(i.url, i.title)}${ignA([itemFp(i)])}</li>`).join('')}</ul>` : '<p style="color:#64748b">None.</p>'
   const html = `<div style="font-family:system-ui,sans-serif;font-size:14px;color:#1e293b;max-width:760px">
 ${warn.map(w => `<p style="color:#b91c1c;margin:0 0 8px"><b>${esc(w)}</b></p>`).join('')}
 ${h(`Top suggestions (${n})`)}

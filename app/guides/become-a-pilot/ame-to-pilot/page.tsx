@@ -232,7 +232,7 @@ export default async function AmeToPilotPost() {
         <DataTable
           head={['Requirement', 'Detail']}
           rows={[
-            ['Education — check your route', 'Class 12 (10+2) with Physics and Mathematics, or recognised polytechnic diploma equivalent. Verify with state DTE if diploma-entry AME.'],
+            ['Education — check your route', 'Class 12 (10+2) with Physics and Mathematics, or an equivalent examination from a recognised board. Verify with state DTE if diploma-entry AME.'],
             ['Minimum age for CPL', '18 years (16 for SPL)'],
             ['Flight hours for CPL', '200 hours minimum in DGCA-approved aircraft'],
             ['Theory subjects', '5 subjects + RTR(A) — all require 70% pass'],

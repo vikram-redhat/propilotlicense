@@ -57,6 +57,8 @@ export default async function DgcaExamDatesPage() {
   const byCity = new Map<string, string[]>()
   for (const c of DGCA_EXAMS.venues.centres) byCity.set(c.city, [...(byCity.get(c.city) ?? []), c.centre])
   const venueSession = sessionById(DGCA_EXAMS.venues.session)?.name ?? DGCA_EXAMS.venues.session
+  const cities = [...byCity.keys()].sort((a, b) => a.localeCompare(b))
+  const centresFaq = e(`For ${venueSession}, DGCA's Flight Crew centres are in ${cities.slice(0, -1).join(', ')} and ${cities.at(-1)}. Centres change by session; your admit card gives the exact address.`)
   const venues = `  <table class="data-table">
     <thead><tr><th>City</th><th>Centre</th></tr></thead>
     <tbody>
@@ -112,6 +114,7 @@ ${[...byCity].sort(([a], [b]) => a.localeCompare(b)).map(([city, centres]) => ` 
     .replace('{{CALENDAR_NEXT_YEAR}}', calendarNextYear)
     .replace('{{NEXT_REGULAR}}', nextRegular)
     .replace('{{JANUARY_FAQ}}', januaryFaq)
+    .replace('{{CENTRES_FAQ}}', centresFaq)
 
   return (
     <div style={{ minHeight: '100vh', background: 'var(--clr-surface)', color: 'var(--clr-text)' }}>

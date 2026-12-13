@@ -6,6 +6,8 @@
 //   {{CALENDAR_NEXT_YEAR}}: the source's DATA REGIONs, in place of its mock-ups (until next
 //   year's calendar is out, CALENDAR_NEXT_YEAR is "DGCA exam dates <year>" with how the year
 //   before opened, from the data);
+// - {{CENTRES_FAQ}}: the "Where are the DGCA exam centres?" answer, its cities from the venue data;
+// - "On exam day" and "How to apply": DGCA's Regular Session 04 instructions added 13 Dec 2026;
 // - {{JANUARY_FAQ}}: "When are the DGCA exams in January <year>?" (added 13 Dec 2026), the same
 //   text until the calendar is out, then its January sessions;
 // - {{NEXT_REGULAR}}: the first sentence of the first FAQ answer, naming the next regular session;
@@ -61,7 +63,7 @@ export const ARTICLE_HTML = String.raw`
     <li><strong>Log in to <a href="https://pariksha.dgca.gov.in">pariksha.dgca.gov.in</a></strong> while the portal window for the session is open.</li>
     <li><strong>Choose the session and papers.</strong> For on-demand, also choose a centre, date and time slot. Popular centres fill quickly, so don't leave it to the last day.</li>
     <li><strong>Pay the fee</strong> online through Bharatkosh, in one go.</li>
-    <li><strong>Download your admit card</strong> from the portal. For on-demand sessions, DGCA makes it available three days before the exam. Check that your details match your registration.</li>
+    <li><strong>Download your admit card</strong> from the portal. DGCA makes it available three days before the exam, for both regular and on-demand sessions. Check that your details match your registration.</li>
   </ol>
 
   <h2>On exam day</h2>
@@ -69,8 +71,14 @@ export const ARTICLE_HTML = String.raw`
     <li><strong>Arrive early.</strong> Entry opens 60 minutes before your batch starts and closes 30 minutes before. Be in your seat 30 minutes before the start.</li>
     <li><strong>Bring your admit card</strong>, preferably printed in colour, and <strong>one original photo ID</strong>: passport, Aadhaar, Voter ID, BCAS airport entry card, defence ID, or a school or degree certificate with a clear photo, among others listed on the notice.</li>
     <li><strong>Leave electronics at home.</strong> Phones, smartwatches, ordinary watches, wristbands and calculators aren't allowed in the exam room, even switched off, and there's no safe custody at the centre.</li>
-    <li><strong>Exception:</strong> a navigation computer and a scientific calculator are allowed for Air Navigation and composite papers. They can't be shared.</li>
+    <li><strong>Exception:</strong> a navigation computer and a scientific calculator without multiple memory are allowed for Air Navigation and composite papers. They can't be shared.</li>
+    <li><strong>Expect a search.</strong> Candidates may be frisked, and prohibited devices are confiscated.</li>
+    <li><strong>One toilet break</strong>, only after the first hour, one candidate at a time, and none in the last 30 minutes.</li>
+    <li><strong>If you think a question is wrong</strong>, report it on Annexure 3, which the invigilator has.</li>
+    <li><strong>When you finish</strong>, raise your hand, stay seated until you're cleared, and sign the attendance sheet, or the exam may be treated as null and void.</li>
+    <li><strong>Unfair means</strong> can lead to debarment for up to five years, or permanently.</li>
   </ul>
+  <p><em>Source: <a href="https://pariksha.dgca.gov.in/PDFViewer.jsp?pdf=3BA21E87F44A52B31A91272757886EF9">DGCA instructions, Regular Session 04 of 2026</a>.</em></p>
 
   <h2>Exam centres</h2>
   <p>DGCA publishes a venue list for each session, so centres can change. These were the Flight Crew centres for <strong>{{VENUE_SESSION}}</strong>:</p>
@@ -100,7 +108,7 @@ export const ARTICLE_HTML = String.raw`
 {{JANUARY_FAQ}}
 
   <p class="faq-q">Where are the DGCA exam centres?</p>
-  <p>For on-demand sessions, DGCA has centres in Bengaluru, Bhopal, Chennai, Gurugram, Hyderabad, Kolkata, Lucknow, Mumbai, New Delhi, Noida and Pune. Centres can change from session to session, and your admit card gives the exact address.</p>
+  <p>{{CENTRES_FAQ}}</p>
 
   <p class="faq-q">Can I take a calculator into the DGCA exam?</p>
   <p>Only for Air Navigation and composite papers, where a navigation computer and a scientific calculator are allowed. Phones, watches and other electronic devices aren't allowed in any paper.</p>

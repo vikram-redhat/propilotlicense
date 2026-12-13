@@ -79,7 +79,7 @@ Two jobs:
    - update_page: page_path must be one of OUR PAGES; name the section to change.
    - add_faq: page_path must be one of OUR PAGES; section "FAQ"; give the question in why.
    Search positions: 1–5 is strong, 6–10 is page one, over 10 is weak (off page one). Describe positions only in these terms; don't call 1–10 "low" or "poor".
-   "signal" states the evidence using only numbers and facts given in the input (for topics, reuse the given signal text). "why" is one short sentence. based_on lists the candidate ids used. Don't invent facts, dates or numbers. Don't suggest anything based only on dropped items. Fewer than 5 is fine; none is fine.`
+   "signal" states the evidence using only numbers and facts given in the input (for topics, reuse the given signal text). "why" is one short sentence. based_on lists the candidate ids used. Don't invent facts, dates or numbers; if you mention a "seen in news" date, say "seen in news", never "published". Don't suggest anything based only on dropped items. Fewer than 5 is fine; none is fine.`
 
 export async function suggest(topics: { id: string; t: Topic }[], items: { id: string; i: Item }[], pages: Page[]): Promise<SuggestResult> {
   if (!process.env.ANTHROPIC_API_KEY) return keywordSuggest(topics, items, pages)
@@ -91,8 +91,8 @@ export async function suggest(topics: { id: string; t: Topic }[], items: { id: s
     'SEARCH CONSOLE TOPICS (id | kinds | signal | queries):',
     ...topics.map(({ id, t }) => `${id} | ${t.kinds.join(',')} | ${signalOf(t)} | ${t.queries.slice(0, 5).join('; ')}`),
     '',
-    'NEWS AND OFFICIAL ITEMS (id | source | publisher | date | title):',
-    ...items.map(({ id, i }) => `${id} | ${i.source} | ${i.publisher ?? ''} | ${i.publishedAt?.slice(0, 10) ?? ''} | ${i.title}${i.summary ? ` | ${i.summary.slice(0, 200)}` : ''}`),
+    'NEWS AND OFFICIAL ITEMS (id | source | publisher | date | title). Dates marked "seen in news" are when Google News listed the item, not when the source published it:',
+    ...items.map(({ id, i }) => `${id} | ${i.source} | ${i.publisher ?? ''} | ${i.publishedAt ? `${i.source === 'dgca' ? '' : 'seen in news '}${i.publishedAt.slice(0, 10)}` : ''} | ${i.title}${i.summary ? ` | ${i.summary.slice(0, 200)}` : ''}`),
   ].join('\n')
   try {
     const client = new Anthropic({ timeout: 45_000, maxRetries: 1 })
