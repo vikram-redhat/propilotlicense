@@ -51,7 +51,8 @@ export async function getLastChecked(): Promise<string> {
 export const RESULT_PAGES = [EXAM_RESULTS_PATH, UPDATES_PATH, '/api/dgca-results'] as const
 export function revalidateResultPages(withLastChecked = false) {
   for (const p of RESULT_PAGES) revalidatePath(p)
-  if (withLastChecked) { revalidatePath(EXAM_DATES_PATH); revalidatePath('/sitemap.xml') }
+  // The notice board lists the board as last checked: after every successful check.
+  if (withLastChecked) { revalidatePath(EXAM_DATES_PATH); revalidatePath('/sitemap.xml'); revalidatePath('/dgca-pariksha-notice-board') }
 }
 
 // ── Matching a notice to a session ───────────────────────────────────────────

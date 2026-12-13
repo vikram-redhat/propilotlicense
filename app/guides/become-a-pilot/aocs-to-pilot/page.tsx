@@ -96,7 +96,7 @@ export default async function AocsToPilotPost() {
 
         <Section title="The education check — do this before anything else">
           <Prose>
-            <p>The DGCA CPL education requirement is <Link href="/guides/become-a-pilot/arts-commerce-to-pilot">10+2</Link> with Physics, Chemistry and Mathematics from a recognised board, or an equivalent polytechnic diploma.</p>
+            <p>The DGCA CPL education requirement is <Link href="/guides/become-a-pilot/arts-commerce-to-pilot">Class 12 (10+2)</Link> with Physics and Mathematics from a recognised board, or an equivalent polytechnic diploma.</p>
             <p>Operations staff in Indian aviation come from a wide range of educational backgrounds. Airlines hire ground operations staff from hotel management, BBA, B.Com, and other non-science streams. If you did not study Physics and Mathematics at 10+2, you are not immediately eligible for CPL training — but the path remains open.</p>
             <p>The NIOS (National Institute of Open Schooling) route allows candidates to complete Physics and Mathematics at 12th standard level through open schooling. DGCA formally accepts NIOS results for CPL eligibility. Completing these two subjects via NIOS adds approximately 6–12 months before you can begin CPL training.</p>
           </Prose>
@@ -240,7 +240,7 @@ export default async function AocsToPilotPost() {
           head={['Requirement', 'Detail']}
           rows={[
             ['Education — check first', '10+2 with Physics and Mathematics. If absent, NIOS route is available — adds 6–12 months.'],
-            ['Minimum age for CPL', '18 years (17 for SPL)'],
+            ['Minimum age for CPL', '18 years (16 for SPL)'],
             ['Flight hours for CPL', '200 hours minimum in DGCA-approved aircraft'],
             ['Theory subjects', '5 subjects + RTR(A) — all require 70% pass'],
             ['Medical — first step', 'Class 2 (for SPL), then Class 1 (for CPL) — do before paying FTO'],

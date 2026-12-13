@@ -58,6 +58,7 @@ export async function proxy(request: NextRequest) {
     pathname === '/reset-password' ||
     pathname === '/pricing' ||
     pathname === '/dgca-updates' ||
+    pathname === '/dgca-pariksha-notice-board' ||
     pathname === '/api/region' ||
     pathname.startsWith('/checkout') ||
     pathname.startsWith('/subjects') ||

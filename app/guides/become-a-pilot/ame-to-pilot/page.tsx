@@ -58,7 +58,7 @@ export default async function AmeToPilotPost() {
         <Section title="The education question — check this first" first>
           <Prose>
             <p>This is the most important eligibility question for AMEs specifically, and the answer depends on your entry route into the AME programme.</p>
-            <p>The DGCA&apos;s CPL education requirement is: <strong><Link href="/guides/become-a-pilot/arts-commerce-to-pilot">10+2</Link> with Physics, Chemistry and Mathematics from a recognised board, or an equivalent polytechnic or engineering diploma.</strong></p>
+            <p>The DGCA&apos;s CPL education requirement is: <strong><Link href="/guides/become-a-pilot/arts-commerce-to-pilot">Class 12 (10+2)</Link> with Physics and Mathematics from a recognised board, or an equivalent polytechnic or engineering diploma.</strong></p>
             <p>AMEs fall into two broad categories for this purpose:</p>
             <p><strong>Category A — No issue:</strong> If you completed 10+2 with PCM before your AME training, you meet the DGCA CPL education requirement directly. Produce your 10+2 certificate and you are done.</p>
             <p><strong>Category B — Needs verification:</strong> If you entered your AME programme directly after Class 10 via a 3-year polytechnic diploma — without completing 10+2 separately — you need to confirm whether your diploma is recognised as a 10+2 equivalent by the relevant state Directorate of Technical Education. The DGCA Pariksha FAQ explicitly states that diploma holders must hold a 10+2 equivalent certificate from their state DTE. Most 3-year engineering diplomas after Class 10 qualify, but the recognition must be formally confirmed.</p>
@@ -69,7 +69,7 @@ export default async function AmeToPilotPost() {
           </Callout>
 
           <Prose>
-            <p>If there is a gap — for example, your diploma is not recognised as equivalent and you did not complete 10+2 PCM — the NIOS (National Institute of Open Schooling) route is available. DGCA accepts NIOS Physics and Mathematics results for CPL eligibility. This adds time but does not close the path.</p>
+            <p>If there is a gap — for example, your diploma is not recognised as equivalent and you did not complete Class 12 (10+2) with Physics and Mathematics — the NIOS (National Institute of Open Schooling) route is available. DGCA accepts NIOS Physics and Mathematics results for CPL eligibility. This adds time but does not close the path.</p>
           </Prose>
         </Section>
 
@@ -232,8 +232,8 @@ export default async function AmeToPilotPost() {
         <DataTable
           head={['Requirement', 'Detail']}
           rows={[
-            ['Education — check your route', '10+2 PCM or recognised polytechnic diploma equivalent. Verify with state DTE if diploma-entry AME.'],
-            ['Minimum age for CPL', '18 years (17 for SPL)'],
+            ['Education — check your route', 'Class 12 (10+2) with Physics and Mathematics, or recognised polytechnic diploma equivalent. Verify with state DTE if diploma-entry AME.'],
+            ['Minimum age for CPL', '18 years (16 for SPL)'],
             ['Flight hours for CPL', '200 hours minimum in DGCA-approved aircraft'],
             ['Theory subjects', '5 subjects + RTR(A) — all require 70% pass'],
             ['Medical — first step', 'Class 2 (for SPL), then Class 1 (for CPL)'],

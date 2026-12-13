@@ -78,6 +78,7 @@ Two jobs:
    - new_page: give a working_title; page_path "".
    - update_page: page_path must be one of OUR PAGES; name the section to change.
    - add_faq: page_path must be one of OUR PAGES; section "FAQ"; give the question in why.
+   Search positions: 1–5 is strong, 6–10 is page one, over 10 is weak (off page one). Describe positions only in these terms; don't call 1–10 "low" or "poor".
    "signal" states the evidence using only numbers and facts given in the input (for topics, reuse the given signal text). "why" is one short sentence. based_on lists the candidate ids used. Don't invent facts, dates or numbers. Don't suggest anything based only on dropped items. Fewer than 5 is fine; none is fine.`
 
 export async function suggest(topics: { id: string; t: Topic }[], items: { id: string; i: Item }[], pages: Page[]): Promise<SuggestResult> {

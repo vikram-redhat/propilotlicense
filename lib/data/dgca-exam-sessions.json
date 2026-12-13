@@ -237,48 +237,84 @@
     "note": "FATA examinations are held twice a month, once every fortnight."
   },
   "venues": {
-    "session": "olod-08-2026",
-    "url": "https://pariksha.dgca.gov.in/PDFViewer.jsp?pdf=04DEA993346C3A73FDC56A5122AC67E7",
+    "session": "reg-04-2026",
+    "url": "https://pariksha.dgca.gov.in/PDFViewer.jsp?pdf=EF9BCFE671DA6D0646357756F3825346",
     "centres": [
       {
         "city": "Bengaluru",
-        "centre": "Chinni Towers"
+        "centre": "Bitbytech Solutions"
       },
       {
         "city": "Bhopal",
         "centre": "Sneh Institute of Nursing College"
       },
       {
+        "city": "Bhubaneswar",
+        "centre": "Buddham Technology"
+      },
+      {
         "city": "Mumbai",
-        "centre": "Thakur Shyamnarayan Degree College"
+        "centre": "Thakur Vidya Mandir High School & Junior College"
+      },
+      {
+        "city": "Mumbai",
+        "centre": "The Synthetic and Art Silk Mills Research Association (SASMIRA)"
       },
       {
         "city": "Kolkata",
         "centre": "NIELIT Kolkata, Salt Lake Campus"
       },
       {
+        "city": "Guwahati",
+        "centre": "NIELIT Guwahati"
+      },
+      {
         "city": "Hyderabad",
         "centre": "NIELIT Hyderabad"
       },
       {
+        "city": "Hyderabad",
+        "centre": "CIOS Digital Pvt Ltd"
+      },
+      {
         "city": "Lucknow",
-        "centre": "Sultan Foundation HAAME Campus"
+        "centre": "Sultan Foundation"
       },
       {
         "city": "Chennai",
-        "centre": "Mahalakshmi Tech Campus"
+        "centre": "SRM Valliammai Engineering College"
       },
       {
         "city": "New Delhi",
-        "centre": "Central Examination Organisation, O/o DGCA, R.K. Puram"
+        "centre": "Karakoram Assessment Center"
       },
       {
         "city": "New Delhi",
         "centre": "Rapid Online Solutions"
       },
       {
+        "city": "New Delhi",
+        "centre": "Central Examination Organisation, O/o DGCA, R.K. Puram"
+      },
+      {
+        "city": "Patna",
+        "centre": "Bajrang IT Point Online Exam Centre"
+      },
+      {
         "city": "Pune",
-        "centre": "NetQuiz Assessment Solutions"
+        "centre": "Arambha Online Exam Centre"
+      },
+      {
+        "city": "Kochi",
+        "centre": "Swear Online Assessment Center"
+      },
+      {
+        "city": "Ahmedabad",
+        "centre": "Silver Oak College of Engineering & Technology"
+      },
+      {
+        "city": "Chandigarh",
+        "centre": "Valiant Web World"
       },
       {
         "city": "Gurugram",
@@ -286,7 +322,7 @@
       },
       {
         "city": "Noida",
-        "centre": "Mangalmay Institute of Management and Technology"
+        "centre": "Mangalmay Institute of Management and Technology (Greater Noida)"
       }
     ]
   },

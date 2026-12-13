@@ -64,7 +64,7 @@ export default async function CplRoadmapIndiaPost() {
             label="The CPL roadmap — India"
             caption="Steps 6A (theory exams) and 6B (200 flight hours) run concurrently — you do not need to complete all theory before starting to fly, or vice versa. All theory must be passed before the skills test."
             stages={[
-              { n: '1', title: 'Check eligibility', detail: '10+2 with PCM · Age 17+ · Indian citizen or OCI cardholder.', time: 'Week 1', cost: 'Free' },
+              { n: '1', title: 'Check eligibility', detail: 'Class 12 (10+2) with Physics and Mathematics · Age 16+ · Indian citizen or OCI cardholder.', time: 'Week 1', cost: 'Free' },
               { n: '2', title: 'Class 1 medical', detail: 'AFCME / IAM. Do this before paying any FTO a rupee.', time: '6–10 weeks', cost: '₹15,000–40,000' },
               { n: '3', title: 'eGCA registration', detail: 'DGCA Computer Number + Permanent Medical Record.', time: '1–2 weeks', cost: 'Nominal' },
               { n: '4', title: 'Select a DGCA-approved FTO', detail: 'Research · visit in person · verify fleet availability.', time: '1–3 months', cost: 'Travel only' },
@@ -90,8 +90,8 @@ export default async function CplRoadmapIndiaPost() {
         <Section title="Step 1 — Are you eligible?">
           <Prose>
             <p>The DGCA&apos;s eligibility requirements for CPL training are straightforward, but there is one that catches people out more often than the others.</p>
-            <p><strong>Age:</strong> You must be at least 17 to hold a Student Pilot Licence and at least 18 to hold a CPL. There is no upper age limit for training, but the age calculation matters for airline hiring — see the section below on age.</p>
-            <p><strong>Education:</strong> <Link href="/guides/become-a-pilot/arts-commerce-to-pilot">10+2 (or equivalent)</Link> with Physics, Chemistry, and Mathematics from a recognised board. This is the most common eligibility gap for people considering a change of direction — if your 12th standard subjects did not include Physics and Mathematics, you need to clear them before CPL training can begin. The NIOS (National Institute of Open Schooling) route is available and accepted by DGCA. It adds approximately 6–12 months but does not close the path.</p>
+            <p><strong>Age:</strong> You must be at least 16 to hold a Student Pilot Licence and at least 18 to hold a CPL. There is no upper age limit for training, but the age calculation matters for airline hiring — see the section below on age.</p>
+            <p><strong>Education:</strong> <Link href="/guides/become-a-pilot/arts-commerce-to-pilot">Class 12 (10+2), or equivalent,</Link> with Physics and Mathematics from a recognised board. This is the most common eligibility gap for people considering a change of direction — if your 12th standard subjects did not include Physics and Mathematics, you need to clear them before CPL training can begin. The NIOS (National Institute of Open Schooling) route is available and accepted by DGCA. It adds approximately 6–12 months but does not close the path.</p>
             <p><strong>Citizenship:</strong> Indian citizen or OCI cardholder. DGCA pilot licences are not available to foreign nationals.</p>
             <p><strong>English proficiency:</strong> ICAO Level 4 minimum. For most Indian candidates with standard schooling, this is not a barrier — but it is a formal requirement and is assessed during the licence process.</p>
           </Prose>
@@ -302,7 +302,7 @@ export default async function CplRoadmapIndiaPost() {
           <DataTable
             head={['Milestone', 'What you need', 'Timeline']}
             rows={[
-              ['Eligibility confirmed', '10+2 PCM certificate; Indian citizenship or OCI', 'Week 1'],
+              ['Eligibility confirmed', 'Class 12 (10+2) certificate with Physics and Mathematics; Indian citizenship or OCI', 'Week 1'],
               ['Class 2 medical', 'DGCA-approved examiner; basic health checks', 'Week 1–2'],
               ['Class 1 medical', 'AFCME / IAM; PMR number from Class 2', '6–10 weeks'],
               ['DGCA Computer Number', 'eGCA registration at egca.gov.in', 'With Class 2 medical'],

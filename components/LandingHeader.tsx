@@ -26,6 +26,7 @@ const DEFAULT_SUBJECTS: NavSubject[] = [
 const NAV_UPDATES = [
   { label: 'Exam dates and centres', href: '/guides/dgca-exam-guides/dgca-exam-dates' },
   { label: 'Exam results', href: '/guides/dgca-exam-guides/dgca-exam-results' },
+  { label: 'Pariksha notice board', href: '/dgca-pariksha-notice-board' },
   { label: 'New rules from 2027', href: '/guides/dgca-exam-guides/bharatiya-vayuyan-niyam-2026' },
   { label: 'The 2024 Act', href: '/guides/dgca-exam-guides/bharatiya-vayuyan-adhiniyam-2024' },
 ]

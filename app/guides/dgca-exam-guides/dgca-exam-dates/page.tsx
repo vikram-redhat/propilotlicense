@@ -27,6 +27,12 @@ export const metadata = buildMetadata({ title: POST.metaTitle, description: POST
 
 const e = escapeHtml
 
+// "21–23 January", "29 January–2 February": running text, no year.
+function dayMonthRange(start: string, end: string): string {
+  const f = (d: string, month: boolean) => new Date(`${d}T00:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', ...(month ? { month: 'long' } : {}), timeZone: 'UTC' })
+  return start.slice(5, 7) === end.slice(5, 7) ? `${f(start, false)}–${f(end, true)}` : `${f(start, true)}–${f(end, true)}`
+}
+
 function sessionsTable(rows: ExamSession[], last: { head: string; cell: (s: ExamSession) => string }): string {
   return `  <table class="data-table">
     <thead><tr><th>Session</th><th>Type</th><th>Exam dates</th><th>${last.head}</th></tr></thead>
@@ -61,9 +67,22 @@ ${[...byCity].sort(([a], [b]) => a.localeCompare(b)).map(([city, centres]) => ` 
 
   const { current, next, nextYear } = calendarYears(today)
   const calYear = current?.year ?? Number(today.slice(0, 4))
+  // Until next year's calendar is published: how the year before opened, from the data. Replaced
+  // by the real calendar (and the January FAQ by its January sessions) once it's published.
+  const prev = sessionsInYear(nextYear - 1)
+  const firstOf = (type: ExamSession['type']) => prev.find(x => x.type === type)
+  const [olode, fir, reg] = [firstOf('olode'), firstOf('fir_afir'), firstOf('regular')]
+  const notYet = `DGCA hasn't published the ${nextYear} exam calendar yet.${olode && fir && reg
+    ? ` In ${nextYear - 1}, the year opened with ${olode.name.replace(` of ${nextYear - 1}`, '')} on ${dayMonthRange(olode.examStart, olode.examEnd)} and ${fir.name.replace(' Oral', '').replace(` of ${nextYear - 1}`, '')} on ${dayMonthRange(fir.examStart, fir.examEnd)}, and the first regular session was ${dayMonthRange(reg.examStart, reg.examEnd)}. ${nextYear} dates may differ.`
+    : ''} We check DGCA's notice board twice a day and will add the ${nextYear} dates here the day they're published.`
   const calendarNextYear = next
     ? `  <h2>DGCA exam calendar ${next.year}</h2>\n${calendarRegion(next.year, next.url, today)}`
-    : `  <h2>DGCA exam calendar ${nextYear}</h2>\n  <p>DGCA hasn't published the ${nextYear} calendar yet. It usually appears around the turn of the year. We check DGCA's notice board twice a day and will add it here the day it's out.</p>`
+    : `  <h2>DGCA exam dates ${nextYear}</h2>\n  <p>${e(notYet)}</p>`
+  const january = next ? sessionsInYear(next.year).filter(x => x.examStart.slice(5, 7) === '01') : []
+  const januaryFaq = `  <p class="faq-q">When are the DGCA exams in January ${nextYear}?</p>
+  <p>${e(next
+    ? (january.length ? `${january.map(x => `${x.name}: ${formatRangeLong(x.examStart, x.examEnd)}`).join('; ')}. See the ${next.year} calendar above for every session.` : `DGCA's ${next.year} calendar has no sessions in January. See the calendar above for the first sessions of the year.`)
+    : notYet)}</p>`
 
   // The first FAQ answer names the next regular session. The FAQ schema is built from this
   // HTML after it's filled in, so the visible answer and the schema always match.
@@ -92,6 +111,7 @@ ${[...byCity].sort(([a], [b]) => a.localeCompare(b)).map(([city, centres]) => ` 
     .replace('{{CALENDAR}}', calendarRegion(calYear, current?.url ?? null, today))
     .replace('{{CALENDAR_NEXT_YEAR}}', calendarNextYear)
     .replace('{{NEXT_REGULAR}}', nextRegular)
+    .replace('{{JANUARY_FAQ}}', januaryFaq)
 
   return (
     <div style={{ minHeight: '100vh', background: 'var(--clr-surface)', color: 'var(--clr-text)' }}>

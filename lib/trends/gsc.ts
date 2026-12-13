@@ -63,6 +63,15 @@ export function tokens(text: string): string[] {
     .filter(t => t && !STOP.has(t))
     .map(t => (t.length > 3 && t.endsWith('s') && !t.endsWith('ss') ? t.slice(0, -1) : t))
 }
+// For the Gap check only (topic keys stay as they are, so sent topics keep their fingerprints):
+// word stems, so "conducted" matches "conduct" and "schedules" matches "schedule"; and a year
+// range in a title ("2026–27", "2026-2027") covers both years.
+const stem = (t: string) => t.length > 5 && t.endsWith('ing') ? t.slice(0, -3)
+  : t.length > 4 && t.endsWith('ed') ? t.slice(0, -2)
+  : t.length > 4 && t.endsWith('es') && /(ss|x|ch|sh)es$/.test(t) ? t.slice(0, -2)
+  : t
+export const stems = (text: string) => new Set(tokens(text.replace(/\b(20\d\d)\s*[–—-]\s*(20)?(\d\d)\b/g, (_, a, _c, b) => `${a} 20${b}`)).map(stem))
+
 // "dgca exam dates 2027", "2027 dgca exam date" → "2027 date dgca exam"
 export const topicKey = (q: string) => [...new Set(tokens(q))].sort().join(' ')
 
@@ -108,7 +117,7 @@ export async function fetchSearchConsole(pages: { url: string; title: string; h1
     a.queryImpr.set(r.keys[0], a.queryImpr.get(r.keys[0]) ?? 0)
   }
 
-  const covered = pages.map(p => new Set(tokens(`${p.title} ${p.h1}`)))
+  const covered = pages.map(p => stems(`${p.title} ${p.h1}`))
   const topics: Topic[] = []
   for (const [k, a] of acc) {
     if (!k) continue
@@ -118,7 +127,7 @@ export async function fetchSearchConsole(pages: { url: string; title: string; h1
     if (a.prior > 0 && a.week >= 10 && a.week >= 2 * (a.prior / 4)) kinds.push('rising')
     if (a.week >= 20 && a.best !== null && a.best > 10) kinds.push('weak')
     if (kinds.includes('new') || kinds.includes('rising')) {
-      const main = k.split(' ').filter(t => t.length >= 3)
+      const main = [...stems(k)].filter(t => t.length >= 3)
       if (!covered.some(set => main.every(t => set.has(t)))) kinds.push('gap')
     }
     if (!kinds.length) continue

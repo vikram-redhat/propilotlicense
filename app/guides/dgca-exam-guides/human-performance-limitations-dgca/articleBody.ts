@@ -6,6 +6,8 @@
 // - real hrefs on the Niyam link, the Related links and the CTA. The CTA goes to Human
 //   Performance chapter practice ({{HP_PRACTICE}}, by chapter record), tracked as
 //   data-cta="hp-guide"; logged-out visitors are sent to /login?next= by proxy.ts.
+// - added 13 Dec 2026: the carbon monoxide and carbon dioxide FAQ, after the hypoxia one (its
+//   answer is two paragraphs in one <p>, split by <br><br>, so the FAQ schema gets all of it).
 // The editorial content goes to the Captain Panel for review: don't edit it here.
 export const ARTICLE_HTML = String.raw`
   <div class="eyebrow">DGCA Exam Guides · Air Regulations</div>
@@ -180,6 +182,10 @@ export const ARTICLE_HTML = String.raw`
 
   <p class="faq-q">What are the four types of hypoxia?</p>
   <p>Hypoxic hypoxia (low oxygen partial pressure, as at altitude), anaemic hypoxia (the blood can't carry enough oxygen, for example from carbon monoxide), stagnant hypoxia (poor blood flow, for example under high g) and histotoxic hypoxia (the cells can't use oxygen, for example because of alcohol or poisons).</p>
+
+  <p class="faq-q">What are carbon monoxide and carbon dioxide, and why do they matter for pilots?</p>
+  <p>Carbon monoxide (CO) is a colourless, odourless gas produced by incomplete combustion. In light piston aircraft, the usual source is a leaking exhaust feeding the cabin heater. CO binds to haemoglobin far more readily than oxygen does (over 200 times), so the blood carries less oxygen: a form of hypoxia (hypaemic hypoxia). Early signs are headache, drowsiness, dizziness and nausea. If you suspect it, turn the cabin heat off, open the fresh-air vents, use oxygen if it's available, and land as soon as practicable.<br><br>
+  Carbon dioxide (CO₂) is the body's own waste gas, and its level in the blood is what drives your breathing rate. Breathing too fast or too deeply (hyperventilation, often from anxiety or stress) washes CO₂ out of the blood. That causes dizziness, tingling in the fingers and lips, and blurred vision, symptoms easily confused with hypoxia. The fix is to slow your breathing down deliberately, but at altitude, check for hypoxia first.</p>
 
   <p class="faq-q">What is the somatogravic illusion?</p>
   <p>A false sensation of pitching nose-up during strong forward acceleration, such as a take-off or go-around at night, caused by the otoliths in the inner ear. A pilot who believes it may push the nose down towards the ground.</p>

@@ -3,7 +3,11 @@
 // page.tsx from lib/data/dgca-exam-sessions.json (lib/dgca-exams.ts):
 // - {{LAST_CHECKED}}: the byline's "Last checked against DGCA" date;
 // - {{NEXT_EXAMS}}, {{VENUES}} (and {{VENUE_SESSION}}), {{CALENDAR}} (and {{CAL_YEAR}}),
-//   {{CALENDAR_NEXT_YEAR}}: the source's DATA REGIONs, in place of its mock-ups;
+//   {{CALENDAR_NEXT_YEAR}}: the source's DATA REGIONs, in place of its mock-ups (until next
+//   year's calendar is out, CALENDAR_NEXT_YEAR is "DGCA exam dates <year>" with how the year
+//   before opened, from the data);
+// - {{JANUARY_FAQ}}: "When are the DGCA exams in January <year>?" (added 13 Dec 2026), the same
+//   text until the calendar is out, then its January sessions;
 // - {{NEXT_REGULAR}}: the first sentence of the first FAQ answer, naming the next regular session;
 // - {{TOP_CTA}}: "Sitting <next regular session>? Practise your papers free" (data-cta="exam-dates-top");
 // - {{LATEST_RESULTS}}: a line under the next-exams table linking to the results guide.
@@ -92,6 +96,8 @@ export const ARTICLE_HTML = String.raw`
 
   <p class="faq-q">When will the DGCA 2027 exam calendar be released?</p>
   <p>DGCA hasn't published it yet. It usually appears around the turn of the year, and we'll add it to this page as soon as it's out.</p>
+
+{{JANUARY_FAQ}}
 
   <p class="faq-q">Where are the DGCA exam centres?</p>
   <p>For on-demand sessions, DGCA has centres in Bengaluru, Bhopal, Chennai, Gurugram, Hyderabad, Kolkata, Lucknow, Mumbai, New Delhi, Noida and Pune. Centres can change from session to session, and your admit card gives the exact address.</p>

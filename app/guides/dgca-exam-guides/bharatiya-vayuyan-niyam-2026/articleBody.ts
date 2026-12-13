@@ -14,7 +14,8 @@
 //   data-cta="niyam-bottom").
 // - added 13 Dec 2026: "Studied arts or commerce?" links to the arts/commerce guide after the
 //   Section A education list and in the "Do I still need Physics and Maths" answer
-//   (data-cta="arts-guide-link").
+//   (data-cta="arts-guide-link"); and the PIB factsheet as the last Related link
+//   (data-cta="bvn-pib-factsheet").
 // The editorial content goes to the Captain Panel for review: don't edit it here.
 export const ARTICLE_HTML = String.raw`
   <div class="eyebrow">DGCA Exam Guides · Air Regulations</div>
@@ -276,6 +277,7 @@ export const ARTICLE_HTML = String.raw`
     <li><a href="/books/rk-bali-air-regulations" data-cta="bvn-guide">RK Bali, Air Regulations: chapter guide</a></li>
     <li><a href="/guides/dgca-exam-guides/dgca-cpl-books" data-cta="bvn-guide">Which books should I study for the DGCA CPL theory exams?</a></li>
     <li><a href="/dgca-updates">All DGCA updates: exam dates, results and rule changes</a></li>
+    <li><a href="https://pib.gov.in/FactsheetDetails.aspx?Id=151161" data-cta="bvn-pib-factsheet">Official summary: PIB factsheet on the Bharatiya Vayuyan Niyam, 2026</a></li>
   </ul>
 
   <div class="cta-block">

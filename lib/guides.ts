@@ -60,7 +60,7 @@ export const GUIDE_SERIES: GuideSeries[] = [
         metaDescription:
           'A practical, unsentimental guide to transitioning from cabin crew to commercial pilot in India. Costs, timeline, medical requirements, age realities, and what nobody tells you before you start.',
         publishedAt: '2026-07-07',
-        updatedAt: '2026-07-07',
+        updatedAt: '2026-12-13',
         excerpt:
           'You already work in aviation. You understand aircraft, operations, and passengers better than most CPL candidates. None of that gives you any credit toward a pilot licence. Here is what the transition actually involves.',
         reviewedBy: 'ProPilotLicence Captain Panel',
@@ -73,7 +73,7 @@ export const GUIDE_SERIES: GuideSeries[] = [
         metaDescription:
           'A practical guide for Aircraft Maintenance Engineers considering the transition to commercial pilot in India. Education eligibility, financial trade-offs, your technical advantage in theory exams, and the age maths you need to do first.',
         publishedAt: '2026-07-07',
-        updatedAt: '2026-07-07',
+        updatedAt: '2026-12-13',
         excerpt:
           'You already understand how aircraft work at a level most CPL candidates will never reach. That knowledge does not exempt you from a single hour of flight training. But it does give you a meaningful head start in ground school.',
         reviewedBy: 'ProPilotLicence Captain Panel',
@@ -86,7 +86,7 @@ export const GUIDE_SERIES: GuideSeries[] = [
         metaDescription:
           'A practical guide for aviation operations staff — ground ops, flight dispatch, load control, crew scheduling — considering the transition to commercial pilot in India. What your ops background gives you, and what it does not.',
         publishedAt: '2026-07-07',
-        updatedAt: '2026-07-07',
+        updatedAt: '2026-12-13',
         excerpt:
           'Ground operations, flight dispatch, load control, crew scheduling — aviation operations staff understand how flights actually happen. That operational context is a genuine asset in pilot training. It does not give you a single credit toward flying hours.',
         reviewedBy: 'ProPilotLicence Captain Panel',
@@ -99,7 +99,7 @@ export const GUIDE_SERIES: GuideSeries[] = [
         metaDescription:
           'The complete step-by-step guide to becoming a commercial pilot in India. From 12th standard to CPL — eligibility, medicals, SPL, flight training, DGCA theory exams, costs, timelines, and training abroad.',
         publishedAt: '2026-07-09',
-        updatedAt: '2026-07-09',
+        updatedAt: '2026-12-13',
         excerpt:
           'Every year thousands of people in India decide they want to fly commercially, then spend months researching without a clear picture of the path. This is that picture — from eligibility check to CPL in hand, with honest numbers at every stage.',
         reviewedBy: 'ProPilotLicence Captain Panel',
@@ -121,7 +121,7 @@ export const GUIDE_SERIES: GuideSeries[] = [
         metaDescription:
           'Download the Bharatiya Vayuyan Niyam 2026 PDF and see what changes for pilots from 1 January 2027: CPL rules, licence validity, and free practice questions.',
         publishedAt: '2026-11-11',
-        updatedAt: '2026-11-20',
+        updatedAt: '2026-12-13',
         excerpt:
           "India's new aviation rules replace the Aircraft Rules, 1937 from 1 January 2027. Written from the notified text: what changes for pilots, CPL requirements, and what it means for the DGCA Air Regulations exam.",
         reviewedBy: 'ProPilotLicence Captain Panel',
@@ -145,7 +145,7 @@ export const GUIDE_SERIES: GuideSeries[] = [
         metaDescription:
           'Human Performance and Limitations for the DGCA CPL: part of the Air Regulations paper. Which book, RK Bali chapter 23 topics, hypoxia, illusions and vision.',
         publishedAt: '2026-11-16',
-        updatedAt: '2026-11-17',
+        updatedAt: '2026-12-13',
         excerpt:
           'Human factors is examined inside the DGCA Air Regulations paper. Which book to use, what RK Bali chapter 23 covers, and the high-yield facts on hypoxia, vision and illusions.',
         reviewedBy: 'ProPilotLicence Captain Panel',
@@ -161,7 +161,7 @@ export const GUIDE_SERIES: GuideSeries[] = [
         metaDescription:
           'Next DGCA pilot exam dates, Pariksha portal windows, regular vs on-demand (OLODE) sessions, exam centres and how to apply. Checked against DGCA twice a day.',
         publishedAt: '2026-11-19',
-        updatedAt: '2026-11-19',
+        updatedAt: '2026-12-13',
         excerpt:
           'When the next DGCA pilot exams are, when the Pariksha portal opens and closes, where the centres are, and regular versus on-demand sessions.',
         reviewedBy: 'ProPilotLicence Captain Panel',
