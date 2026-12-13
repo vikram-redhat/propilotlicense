@@ -1,4 +1,4 @@
-import { sampleSetsStatusLine } from '@/lib/sample-sets'
+import { revalidateSamplePages, sampleSetsStatusLine } from '@/lib/sample-sets'
 import { applyPortalBanners, calendarNoticeYear, processCalendarNotice, refreshExamData, revalidateSessionPages, type CalendarOutcome, type PortalOutcome } from '@/lib/dgca-sessions'
 import { createServiceClient } from '@/lib/supabase'
 import { sendOwnerEmail } from '@/lib/email'
@@ -168,6 +168,8 @@ export async function GET(req: Request) {
   // The results pages (and the last check's date on every page that shows it).
   // …and the session data (portal dates, calendars) behind the exam dates page and the bar.
   revalidateSessionPages()
+  // …and the sample-question pages, so newly reviewed questions show (lib/sample-sets.ts).
+  if (!dry) revalidateSamplePages()
   const indexNow = live.length && !test
     ? await pingIndexNow([EXAM_RESULTS_PATH, UPDATES_PATH].map(p => `https://www.propilotlicence.com${p}`))
     : null

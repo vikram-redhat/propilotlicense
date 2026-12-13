@@ -1,4 +1,4 @@
-import { unstable_cache } from 'next/cache'
+import { revalidatePath, revalidateTag, unstable_cache } from 'next/cache'
 import { createServiceClient } from '@/lib/supabase'
 import { HUMAN_PERFORMANCE } from '@/lib/human-performance'
 
@@ -102,4 +102,16 @@ export async function sampleSetsStatusLine(): Promise<string> {
     const x = sets[s.slug]
     return x?.live ? `${s.name} live` : `${s.name} ${Math.min(x?.reviewed ?? 0, SAMPLE_SIZE)}/${SAMPLE_SIZE} reviewed`
   }).join('; ') + '.'
+}
+
+// After reviews: refresh the sets and every page that shows or links them. Run by the DGCA
+// notice check after each run (twice a day), so a subject goes live within a check of its
+// 20th review.
+export function revalidateSamplePages() {
+  revalidateTag('sample-sets', { expire: 0 })
+  revalidatePath(QUESTIONS_PATH)
+  for (const s of SAMPLE_SUBJECTS) { revalidatePath(samplePath(s.slug)); revalidatePath(s.subjectPath) }
+  revalidatePath('/books/rk-bali-air-regulations')
+  revalidatePath('/books/ic-joshi-aviation-meteorology')
+  revalidatePath('/sitemap.xml')
 }
