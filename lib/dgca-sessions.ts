@@ -62,10 +62,15 @@ export function revalidateSessionPages() {
 
 // ── Calendar notices ─────────────────────────────────────────────────────────
 
-// "Exam Calendar 2027", "Programme of Examinations - 2027", "Examination Schedule 2027"
+// A calendar notice: its title has a year and any of calendar, schedule, programme or program
+// (any case, singular or plural; "Tentative Schedule" included), e.g. "Exam Calendar 2027",
+// "Programme of Examinations - 2027", "Tentative Schedules 2027". With several years in the
+// title, the latest. A match that turns out not to be a calendar fails the checks, and the
+// email still gives its PDF link.
 export function calendarNoticeYear(title: string): number | null {
-  const m = title.match(/(?:exam(?:ination)?s?\s+calendar|program(?:me)?\s+of\s+exam(?:ination)?s?|exam(?:ination)?\s+schedule)\D{0,6}(20\d\d)/i)
-  return m ? Number(m[1]) : null
+  if (!/\b(calendars?|schedules?|programmes?|programs?)\b/i.test(title)) return null
+  const years = [...title.matchAll(/\b(20\d\d)\b/g)].map(m => Number(m[1]))
+  return years.length ? Math.max(...years) : null
 }
 
 async function pdfText(url: string): Promise<string> {
@@ -125,9 +130,9 @@ export async function processCalendarNotice(db: SupabaseClient, notice: Notice, 
   const { error: se } = await db.from('dgca_sessions').insert(parsed.sessions.map(s => ({
     id: s.id, type: s.type, name: s.name, exam_start: s.examStart, exam_end: s.examEnd, portal_open: null, portal_close: null, source, status: 'draft',
   })))
-  if (se) { out.status = 'failed'; out.reason = `saving drafts: ${se.message}`; return out }
+  if (se) { out.status = 'failed'; out.reason = `saving drafts: ${se.message}`; await opts.send(calendarFailedEmail(out, opts.test)).catch(() => {}); out.emailed = true; return out }
   const { error: ce } = await db.from('dgca_calendars').upsert({ year, calendar_status: 'published', url: notice.url, note: 'DGCA says the dates are tentative and may change for gazetted holidays or festivals.', source, status: 'draft' }, { onConflict: 'year,status' })
-  if (ce) { out.status = 'failed'; out.reason = `saving the calendar draft: ${ce.message}`; return out }
+  if (ce) { out.status = 'failed'; out.reason = `saving the calendar draft: ${ce.message}`; await opts.send(calendarFailedEmail(out, opts.test)).catch(() => {}); out.emailed = true; return out }
   out.status = 'drafted'
   await opts.send(calendarApprovalEmail(out, opts.test)).catch(e => { out.reason = `email failed: ${e instanceof Error ? e.message : e}` })
   out.emailed = true
