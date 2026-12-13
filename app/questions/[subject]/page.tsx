@@ -83,22 +83,35 @@ export default async function SampleQuestionsPage({ params }: { params: Promise<
   const practice = samplePracticePath(s.slug)
   const cta = `questions-${s.slug}`
   const SITE = 'https://www.propilotlicence.com'
+  // Quiz schema with Google's practice-problem fields that have honest values here. Not set:
+  // "comment" on wrong options (there are no per-option explanations).
+  const alignment = { '@type': 'AlignmentObject', alignmentType: 'educationalSubject', targetName: `DGCA CPL ${s.name}` }
   const quiz = {
     '@context': 'https://schema.org',
     '@type': 'Quiz',
     name: `DGCA ${s.name} questions with answers`,
     about: { '@type': 'Thing', name: `DGCA CPL ${s.name}` },
+    assesses: `DGCA CPL ${s.name}`,
+    educationalAlignment: alignment,
     educationalLevel: 'Commercial Pilot Licence (DGCA)',
+    learningResourceType: 'Practice problem',
+    typicalAgeRange: '16-',
     url: `${SITE}${samplePath(s.slug)}`,
     hasPart: set.questions.map(q => {
       const correct = q.options.find(o => o.correct)!
+      const answer = (o: typeof correct) => ({ '@type': 'Answer', position: q.options.indexOf(o), text: o.text, encodingFormat: 'text/plain' })
       return {
         '@type': 'Question',
+        name: `${s.name} question ${q.position}`,
         eduQuestionType: 'Multiple choice',
+        learningResourceType: 'Practice problem',
+        assesses: `DGCA CPL ${s.name}`,
+        educationalAlignment: alignment,
+        encodingFormat: 'text/plain',
         position: q.position,
         text: q.text,
-        acceptedAnswer: { '@type': 'Answer', position: q.options.indexOf(correct), text: correct.text, ...(q.explanation ? { answerExplanation: { '@type': 'Comment', text: q.explanation } } : {}) },
-        suggestedAnswer: q.options.filter(o => !o.correct).map(o => ({ '@type': 'Answer', position: q.options.indexOf(o), text: o.text })),
+        acceptedAnswer: { ...answer(correct), ...(q.explanation ? { comment: { '@type': 'Comment', text: q.explanation }, answerExplanation: { '@type': 'Comment', text: q.explanation } } : {}) },
+        suggestedAnswer: q.options.filter(o => !o.correct).map(answer),
       }
     }),
   }
