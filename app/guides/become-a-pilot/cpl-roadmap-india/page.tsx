@@ -1,3 +1,4 @@
+import Link from 'next/link'
 import LandingHeader from '@/components/LandingHeader'
 import { getHeaderAuthState } from '@/lib/supabase-server'
 import { questionTotalsOrFallback, roundedTotal } from '@/lib/live-counts'
@@ -90,7 +91,7 @@ export default async function CplRoadmapIndiaPost() {
           <Prose>
             <p>The DGCA&apos;s eligibility requirements for CPL training are straightforward, but there is one that catches people out more often than the others.</p>
             <p><strong>Age:</strong> You must be at least 17 to hold a Student Pilot Licence and at least 18 to hold a CPL. There is no upper age limit for training, but the age calculation matters for airline hiring — see the section below on age.</p>
-            <p><strong>Education:</strong> 10+2 (or equivalent) with Physics, Chemistry, and Mathematics from a recognised board. This is the most common eligibility gap for people considering a change of direction — if your 12th standard subjects did not include Physics and Mathematics, you need to clear them before CPL training can begin. The NIOS (National Institute of Open Schooling) route is available and accepted by DGCA. It adds approximately 6–12 months but does not close the path.</p>
+            <p><strong>Education:</strong> <Link href="/guides/become-a-pilot/arts-commerce-to-pilot">10+2 (or equivalent)</Link> with Physics, Chemistry, and Mathematics from a recognised board. This is the most common eligibility gap for people considering a change of direction — if your 12th standard subjects did not include Physics and Mathematics, you need to clear them before CPL training can begin. The NIOS (National Institute of Open Schooling) route is available and accepted by DGCA. It adds approximately 6–12 months but does not close the path.</p>
             <p><strong>Citizenship:</strong> Indian citizen or OCI cardholder. DGCA pilot licences are not available to foreign nationals.</p>
             <p><strong>English proficiency:</strong> ICAO Level 4 minimum. For most Indian candidates with standard schooling, this is not a barrier — but it is a formal requirement and is assessed during the licence process.</p>
           </Prose>

@@ -1,3 +1,4 @@
+import Link from 'next/link'
 import LandingHeader from '@/components/LandingHeader'
 import { getHeaderAuthState } from '@/lib/supabase-server'
 import { questionTotalsOrFallback, roundedTotal } from '@/lib/live-counts'
@@ -95,7 +96,7 @@ export default async function AocsToPilotPost() {
 
         <Section title="The education check — do this before anything else">
           <Prose>
-            <p>The DGCA CPL education requirement is 10+2 with Physics, Chemistry and Mathematics from a recognised board, or an equivalent polytechnic diploma.</p>
+            <p>The DGCA CPL education requirement is <Link href="/guides/become-a-pilot/arts-commerce-to-pilot">10+2</Link> with Physics, Chemistry and Mathematics from a recognised board, or an equivalent polytechnic diploma.</p>
             <p>Operations staff in Indian aviation come from a wide range of educational backgrounds. Airlines hire ground operations staff from hotel management, BBA, B.Com, and other non-science streams. If you did not study Physics and Mathematics at 10+2, you are not immediately eligible for CPL training — but the path remains open.</p>
             <p>The NIOS (National Institute of Open Schooling) route allows candidates to complete Physics and Mathematics at 12th standard level through open schooling. DGCA formally accepts NIOS results for CPL eligibility. Completing these two subjects via NIOS adds approximately 6–12 months before you can begin CPL training.</p>
           </Prose>

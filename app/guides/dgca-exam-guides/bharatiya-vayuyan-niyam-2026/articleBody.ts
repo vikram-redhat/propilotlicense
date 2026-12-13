@@ -12,6 +12,9 @@
 //   "How ProPilotLicence is handling the change" text with the live question count
 //   ({{NEW_RULES_COUNT}}), and the bottom CTA into the new-rules set ({{NEW_RULES_HREF}},
 //   data-cta="niyam-bottom").
+// - added 13 Dec 2026: "Studied arts or commerce?" links to the arts/commerce guide after the
+//   Section A education list and in the "Do I still need Physics and Maths" answer
+//   (data-cta="arts-guide-link").
 // The editorial content goes to the Captain Panel for review: don't edit it here.
 export const ARTICLE_HTML = String.raw`
   <div class="eyebrow">DGCA Exam Guides · Air Regulations</div>
@@ -146,6 +149,7 @@ export const ARTICLE_HTML = String.raw`
     <li><strong>Class 12 with Physics and Mathematics:</strong> CPL and ATPL (aeroplanes and helicopters), FRTOL, student and flight navigator, and student and flight engineer licences.</li>
   </ul>
   <p>The 2025 draft had proposed dropping Physics and Mathematics for the CPL and ATPL. <strong>The final rules keep the requirement.</strong></p>
+  <p>Studied arts or commerce? <a href="/guides/become-a-pilot/arts-commerce-to-pilot" data-cta="arts-guide-link">How to meet the Physics and Maths requirement →</a></p>
 
   <h3>Licence and medical validity (rule 79)</h3>
   <table class="data-table">
@@ -247,7 +251,7 @@ export const ARTICLE_HTML = String.raw`
   <p>Yes, for national law. DGCA papers are starting to reflect the 2024 Act and 2026 Rules now. Topics based on ICAO standards, such as Rules of the Air, air traffic services and aerodrome markings, don't change.</p>
 
   <p class="faq-q">Do I still need Physics and Maths for a CPL?</p>
-  <p>Yes. The final rules require Class 12 with Physics and Mathematics for the CPL and ATPL. The 2025 draft had proposed removing it, but that wasn't kept.</p>
+  <p>Yes. The final rules require Class 12 with Physics and Mathematics for the CPL and ATPL. The 2025 draft had proposed removing it, but that wasn't kept. Studied arts or commerce? <a href="/guides/become-a-pilot/arts-commerce-to-pilot" data-cta="arts-guide-link">How to meet the Physics and Maths requirement →</a></p>
 
   <p class="faq-q">How long is a CPL valid under the new rules?</p>
   <p>Ten years. The medical is valid for 12 months, halved after age 40 in single-crew commercial air transport and after 60 in multi-crew commercial air transport (rule 79).</p>

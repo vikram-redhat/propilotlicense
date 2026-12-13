@@ -38,8 +38,21 @@ export const GUIDE_SERIES: GuideSeries[] = [
     title: 'Become a Pilot in India',
     description:
       'Practical, unsentimental guides for aviation professionals considering the transition to commercial pilot. Honest costs, realistic timelines, and what your existing background gives you — and what it does not.',
-    updatedAt: '2026-07-09',
+    updatedAt: '2026-12-13',
     posts: [
+      {
+        slug: 'arts-commerce-to-pilot',
+        title: 'Can Arts or Commerce Students Become Pilots in India?',
+        metaTitle: 'Can Arts or Commerce Students Become Pilots in India? (2027 Rules)',
+        metaDescription:
+          'Yes, but a CPL still needs Class 12 Physics and Maths under the new rules from 1 January 2027. What the law says, and the NIOS route step by step.',
+        publishedAt: '2026-12-13',
+        updatedAt: '2026-12-13',
+        excerpt:
+          'Arts and commerce students can become commercial pilots in India, but the CPL still needs Class 12 Physics and Maths. Written from the Bharatiya Vayuyan Niyam, 2026: what the rule says, where the 2025 proposal stands, and the NIOS route.',
+        reviewedBy: 'ProPilotLicence Captain Panel',
+        seriesNavLabel: 'Arts or commerce to pilot — the Physics and Maths requirement',
+      },
       {
         slug: 'cabin-crew-to-pilot',
         title: 'Cabin Crew to Pilot in India — The Complete Transition Guide',

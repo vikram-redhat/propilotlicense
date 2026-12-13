@@ -1,3 +1,4 @@
+import Link from 'next/link'
 import LandingHeader from '@/components/LandingHeader'
 import { getHeaderAuthState } from '@/lib/supabase-server'
 import { questionTotalsOrFallback, roundedTotal } from '@/lib/live-counts'
@@ -122,7 +123,7 @@ export default async function CabinCrewToPilotPost() {
           </Prose>
           <ul style={{ paddingLeft: 20, display: 'flex', flexDirection: 'column', gap: 8, fontSize: 15, lineHeight: 1.7, color: 'var(--clr-text)', margin: 0 }}>
             <li><strong>Age:</strong> Minimum 17 for Student Pilot Licence, minimum 18 to hold a CPL. No upper age limit under DGCA rules.</li>
-            <li><strong>Education:</strong> 10+2 with Physics and Mathematics. This is where some cabin crew candidates find a gap — arts or commerce graduates who joined airlines directly after school. If you did not study Physics and Maths at 10+2, you can qualify by clearing these subjects through NIOS (National Institute of Open Schooling). DGCA accepts NIOS results. This adds time and effort but does not close the path.</li>
+            <li><strong>Education:</strong> <Link href="/guides/become-a-pilot/arts-commerce-to-pilot">10+2 with Physics and Mathematics</Link>. This is where some cabin crew candidates find a gap — arts or commerce graduates who joined airlines directly after school. If you did not study Physics and Maths at 10+2, you can qualify by clearing these subjects through NIOS (National Institute of Open Schooling). DGCA accepts NIOS results. This adds time and effort but does not close the path.</li>
             <li><strong>English proficiency:</strong> ICAO Level 4 minimum. Working as cabin crew for an Indian carrier already meets this in practice, but it is a formal requirement.</li>
             <li><strong>Indian citizenship or OCI:</strong> Required for DGCA pilot licences.</li>
           </ul>
