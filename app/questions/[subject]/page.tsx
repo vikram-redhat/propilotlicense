@@ -57,7 +57,7 @@ function QuestionCard({ q, slug }: { q: SampleQuestion; slug: string }) {
       <ol style={{ listStyle: 'none', padding: 0, margin: '0 0 10px' }}>
         {q.options.map(o => (
           <li key={o.letter} style={{ display: 'flex', gap: 8, fontSize: 15, lineHeight: 1.5, padding: '6px 10px', border: '1px solid var(--clr-border)', borderRadius: 8, marginBottom: 6, overflowWrap: 'anywhere' }}>
-            <strong style={{ color: 'var(--clr-text-med)' }}>{o.letter}.</strong><span>{o.text}</span>
+            <strong style={{ color: 'var(--clr-text-med)', whiteSpace: 'nowrap', flexShrink: 0 }}>{o.letter}.</strong><span>{o.text}</span>
           </li>
         ))}
       </ol>
