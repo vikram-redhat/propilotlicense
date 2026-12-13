@@ -21,6 +21,8 @@ export const NIYAM_GUIDE_SWAPS: readonly Swap[] = [
     "A pilot licensed before 1 January 2027 didn't lose the licence when the new rules started."],
   ['They replace the Aircraft Rules, 1937 and cover',
     'They replaced the Aircraft Rules, 1937 on 1 January 2027 and cover'],
+  ['<p class="faq-q">When does the Bharatiya Vayuyan Niyam come into force?</p>',
+    '<p class="faq-q">When did the Bharatiya Vayuyan Niyam come into force?</p>'],
   ['<p>On 1 January 2027. It was notified as G.S.R. 957(E), dated 26 October 2026. Until then, the Aircraft Rules, 1937 remain in force.</p>',
     '<p>It came into force on 1 January 2027, replacing the Aircraft Rules, 1937.</p>'],
   ['which replaces the Aircraft Rules, 1937 from 1 January 2027.</p>',
