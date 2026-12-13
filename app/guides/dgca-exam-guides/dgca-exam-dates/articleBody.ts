@@ -111,7 +111,7 @@ export const ARTICLE_HTML = String.raw`
   <p>{{CENTRES_FAQ}}</p>
 
   <p class="faq-q">Can I take a calculator into the DGCA exam?</p>
-  <p>Only for Air Navigation and composite papers, where a navigation computer and a scientific calculator are allowed. Phones, watches and other electronic devices aren't allowed in any paper.</p>
+  <p>Only for Air Navigation and composite papers, where a navigation computer and a scientific calculator without multiple memory are allowed. Phones, watches and other electronic devices aren't allowed in any paper.</p>
 
   <h2>Related</h2>
   <ul class="related">
