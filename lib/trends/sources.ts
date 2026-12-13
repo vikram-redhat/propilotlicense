@@ -6,7 +6,8 @@ import { tokens } from './gsc'
 //
 // Checked 13 Dec 2026: DGCA's home page carries its "What's New" list in the HTML, but its CAR,
 // circular and public-notice lists are loaded by the page's own scripts, and the Ministry of
-// Civil Aviation's site doesn't answer automated requests; PIB's RSS returns an empty page.
+// Civil Aviation's site refuses automated requests (403 from Vercel), and PIB's RSS returns an
+// empty page, so neither is fetched directly (KNOWN_BLOCKED, listed in every email).
 // Google News searches restricted to pib.gov.in, dgca.gov.in and civilaviation.gov.in cover the
 // official releases instead (including PIB's releases for the ministry).
 
@@ -18,6 +19,12 @@ export type Item = {
   publishedAt: string | null   // ISO
   summary: string | null
 }
+
+export const KNOWN_BLOCKED = [
+  'https://www.civilaviation.gov.in/ (refuses automated requests; its pages come via Google News)',
+  'https://pib.gov.in/RssMain.aspx (returns an empty page; PIB releases come via Google News)',
+  "DGCA's CAR, circular and public-notice lists (loaded by the page's scripts; only What's New is read)",
+]
 
 export type SourceReport = { name: string; ok: boolean; fetched: number; error: string | null; blocked: string[] }
 
@@ -51,8 +58,23 @@ async function dgcaWhatsNew(): Promise<Item[]> {
 const newsUrl = (q: string, days: number) =>
   `https://news.google.com/rss/search?q=${encodeURIComponent(`${q} when:${days}d`)}&hl=en-IN&gl=IN&ceid=IN:en`
 
+// Google News answers 429 to bursts: requests go one at a time, a little apart, with one retry.
+let newsQueue: Promise<unknown> = Promise.resolve()
+const sleep = (ms: number) => new Promise(r => setTimeout(r, ms))
+function newsGet(url: string): Promise<string> {
+  const p = newsQueue.then(async () => {
+    try { return await get(url) } catch (e) {
+      if (!(e instanceof Error && e.message === 'HTTP 429')) throw e
+      await sleep(3000)
+      return get(url)
+    } finally { await sleep(400) }
+  })
+  newsQueue = p.catch(() => {})
+  return p
+}
+
 async function googleNews(q: string, days: number, source: string): Promise<Item[]> {
-  const xml = await get(newsUrl(q, days))
+  const xml = await newsGet(newsUrl(q, days))
   const since = Date.now() - days * DAY
   return [...xml.matchAll(/<item>([\s\S]*?)<\/item>/g)].map(([, it]) => {
     const pick = (tag: string) => it.match(new RegExp(`<${tag}[^>]*>([\\s\\S]*?)</${tag}>`))?.[1] ?? ''
@@ -124,13 +146,10 @@ export async function run<T>(report: SourceReport[], name: string, fn: () => Pro
 }
 
 export async function fetchOfficial(report: SourceReport[]): Promise<Item[]> {
-  const [dgca, moca, ...news] = await Promise.all([
+  const [dgca, ...news] = await Promise.all([
     run(report, 'DGCA home page (What\'s New)', dgcaWhatsNew, DGCA_HOME),
-    // Tried directly so the email says whether it's reachable; its items come via Google News.
-    run(report, 'Ministry of Civil Aviation site (direct)', async () => { await get('https://www.civilaviation.gov.in/', 12000); return [] as Item[] }, 'https://www.civilaviation.gov.in/'),
     ...OFFICIAL_QUERIES.map(q => run(report, `Google News: ${q}`, () => googleNews(q, 7, 'official-news'), newsUrl(q, 7))),
   ])
-  void moca
   // DGCA's list is short and rarely updated: keep only the last 30 days.
   return [...dgca.filter(i => !i.publishedAt || Date.parse(i.publishedAt) > Date.now() - 30 * DAY), ...news.flat()]
 }

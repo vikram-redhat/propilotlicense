@@ -1,7 +1,7 @@
 import crypto from 'crypto'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { fetchSearchConsole, gscConfigured, tokens, type GscResult, type Topic } from './gsc'
-import { dedupeStories, fetchNews, fetchOfficial, run, sitePages, type Item, type Page, type SourceReport } from './sources'
+import { dedupeStories, fetchNews, fetchOfficial, KNOWN_BLOCKED, run, sitePages, type Item, type Page, type SourceReport } from './sources'
 import { signalOf, suggest, type Suggestion, type SuggestResult } from './suggest'
 
 // The weekly trend digest (run by app/api/cron/trends): what students are starting to search for
@@ -123,6 +123,7 @@ function render(o: {
 
   const order = (n: string) => n === 'Search Console' ? 0 : n.startsWith('Our pages') ? 1 : n.startsWith('Google News') ? 3 : 2
   const sourceLines = [...o.sources].sort((a, b) => order(a.name) - order(b.name) || a.name.localeCompare(b.name)).map(s => `${s.ok ? '✓' : '✗'} ${s.name}: ${s.ok ? `${s.fetched} fetched` : `failed (${s.error})`}${s.blocked.length ? `, blocked: ${s.blocked.join(' ')}` : ''}`)
+  sourceLines.push(...KNOWN_BLOCKED.map(b => `– Not fetched: ${b}`))
   const methodLine = o.result.method === 'claude' ? 'Relevance and suggestions: Claude (Haiku).' : 'Relevance and suggestions: keyword rules (no Anthropic key, or Claude failed).'
   const range = o.gsc ? `Search Console: ${o.gsc.range.week[0]} to ${o.gsc.range.week[1]}, compared with ${o.gsc.range.prior[0]} to ${o.gsc.range.prior[1]}.` : ''
 
