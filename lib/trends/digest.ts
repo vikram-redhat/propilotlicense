@@ -1,0 +1,172 @@
+import crypto from 'crypto'
+import type { SupabaseClient } from '@supabase/supabase-js'
+import { fetchSearchConsole, gscConfigured, tokens, type GscResult, type Topic } from './gsc'
+import { dedupeStories, fetchNews, fetchOfficial, run, sitePages, type Item, type Page, type SourceReport } from './sources'
+import { signalOf, suggest, type Suggestion, type SuggestResult } from './suggest'
+
+// The weekly trend digest (run by app/api/cron/trends): what students are starting to search for
+// and what's changing at DGCA and the ministry, each with a suggested page to write or update.
+// It never publishes anything. trend_items remembers what was sent, so nothing is suggested
+// twice; trend_runs logs each run, so a source failing twice in a row is flagged.
+// Tables: scripts/migrate_trend_digest_20261213.sql.
+
+const SITE = 'https://www.propilotlicence.com'
+const KIND_LABEL = { new: 'New', rising: 'Rising', weak: 'Weak', gap: 'Gap' } as const
+type Kind = keyof typeof KIND_LABEL
+
+const sha = (s: string) => crypto.createHash('sha1').update(s).digest('hex').slice(0, 20)
+const itemFp = (i: Item) => `item:${sha([...new Set(tokens(i.title))].sort().join(' '))}`
+const topicFp = (kind: Kind, t: Topic) => `gsc:${kind}:${t.key}`
+
+export type Digest = {
+  subject: string; text: string; html: string
+  sources: SourceReport[]; failingTwice: string[]
+  method: SuggestResult['method'] | null; methodNote: string | null
+  suggestions: Suggestion[]; tables: Record<Kind, Topic[]>; official: Item[]; news: Item[]
+  rows: { fingerprint: string; source: string; title: string; url: string | null; published_at: string | null; status: 'new' | 'sent'; data: object }[]
+  gscRange: GscResult['range'] | null
+}
+
+export async function buildDigest(db: SupabaseClient): Promise<Digest> {
+  const sources: SourceReport[] = []
+  const pages: Page[] = await run(sources, 'Our pages (sitemap titles and H1s)', sitePages)
+  const [gscList, official, news] = await Promise.all([
+    run(sources, 'Search Console', async () => [await fetchSearchConsole(pages)]),
+    fetchOfficial(sources),
+    fetchNews(sources),
+  ])
+  const gsc = gscList[0] ?? null
+  if (gsc) sources.find(s => s.name === 'Search Console')!.fetched = gsc.queries
+
+  // What was already sent (or marked ignored) is left out.
+  const officialItems = dedupeStories(official)
+  const officialKeys = new Set(officialItems.map(itemFp))
+  const newsItems = dedupeStories(news).filter(i => !officialKeys.has(itemFp(i)))
+  const fps = [...officialItems, ...newsItems].map(itemFp)
+  for (const t of gsc?.topics ?? []) for (const k of t.kinds) fps.push(topicFp(k, t))
+  const seen = new Set<string>()
+  for (let i = 0; i < fps.length; i += 200) {
+    const { data, error } = await db.from('trend_items').select('fingerprint').in('fingerprint', fps.slice(i, i + 200)).in('status', ['sent', 'ignored'])
+    if (error) throw new Error(`trend_items: ${error.message} (has scripts/migrate_trend_digest_20261213.sql been run?)`)
+    for (const r of data ?? []) seen.add(r.fingerprint)
+  }
+
+  const freshTopics = (gsc?.topics ?? []).map(t => ({ ...t, kinds: t.kinds.filter(k => !seen.has(topicFp(k, t))) })).filter(t => t.kinds.length)
+  const freshItems = [...officialItems, ...newsItems].filter(i => !seen.has(itemFp(i)))
+
+  // Suggestions are drawn from the 40 biggest fresh topics and every fresh item.
+  const topicCands = freshTopics.slice(0, 40).map((t, n) => ({ id: `t${n}`, t }))
+  const itemCands = freshItems.map((i, n) => ({ id: `i${n}`, i }))
+  const result = await suggest(topicCands, itemCands, pages)
+  const relevant = new Set(result.relevantItemIds)
+  const keptItems = itemCands.filter(c => relevant.has(c.id)).map(c => c.i)
+
+  const tables = Object.fromEntries((Object.keys(KIND_LABEL) as Kind[]).map(k =>
+    [k, freshTopics.filter(t => t.kinds.includes(k)).slice(0, 10)])) as Record<Kind, Topic[]>
+
+  // Two failures in a row: this run and the last one.
+  const { data: last } = await db.from('trend_runs').select('sources').order('ran_at', { ascending: false }).limit(1)
+  const lastFailed = new Set(((last?.[0]?.sources ?? []) as SourceReport[]).filter(s => !s.ok).map(s => s.name))
+  const failingTwice = sources.filter(s => !s.ok && lastFailed.has(s.name)).map(s => s.name)
+
+  const digest = render({
+    sources, failingTwice, result, tables, gsc,
+    official: keptItems.filter(i => i.source !== 'news'), news: keptItems.filter(i => i.source === 'news'),
+    topicById: new Map(topicCands.map(c => [c.id, c.t])), itemById: new Map(itemCands.map(c => [c.id, c.i])),
+  })
+
+  // Rows to save if the email goes out: shown items as 'sent', the rest as 'new'.
+  const shownTopicFps = new Set<string>()
+  for (const k of Object.keys(tables) as Kind[]) for (const t of tables[k]) shownTopicFps.add(topicFp(k, t))
+  for (const s of result.suggestions) for (const id of s.basedOn) {
+    const t = topicCands.find(c => c.id === id)?.t
+    if (t) for (const k of t.kinds) shownTopicFps.add(topicFp(k, t))
+  }
+  const shownItems = new Set(keptItems.map(itemFp))
+  for (const s of result.suggestions) for (const id of s.basedOn) { const i = itemCands.find(c => c.id === id)?.i; if (i) shownItems.add(itemFp(i)) }
+  const rows: Digest['rows'] = []
+  for (const t of freshTopics) for (const k of t.kinds) {
+    const fp = topicFp(k, t)
+    rows.push({ fingerprint: fp, source: `gsc-${k}`, title: t.label, url: t.page, published_at: null, status: shownTopicFps.has(fp) ? 'sent' : 'new', data: { week: t.week, prior: t.prior, position: t.bestPosition, queries: t.queries.slice(0, 10) } })
+  }
+  for (const i of freshItems) {
+    const fp = itemFp(i)
+    rows.push({ fingerprint: fp, source: i.source, title: i.title, url: i.url, published_at: i.publishedAt, status: shownItems.has(fp) ? 'sent' : 'new', data: { publisher: i.publisher } })
+  }
+  return { ...digest, sources, failingTwice, method: result.method, methodNote: result.error ?? null, suggestions: result.suggestions, tables, official: keptItems.filter(i => i.source !== 'news'), news: keptItems.filter(i => i.source === 'news'), rows, gscRange: gsc?.range ?? null }
+}
+
+// ── The email ───────────────────────────────────────────────────────────────────────────────
+const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
+const ist = (iso: string | null) => iso ? new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata' }) : ''
+const pathOf = (u: string | null) => { try { return u ? new URL(u).pathname : '' } catch { return u ?? '' } }
+
+function actionText(s: Suggestion): string {
+  if (s.action === 'new_page') return `Write a new page: "${s.workingTitle}"`
+  if (s.action === 'add_faq') return `Add an FAQ to ${s.pagePath}${s.section && s.section !== 'FAQ' ? ` (${s.section})` : ''}`
+  return `Update ${s.pagePath}${s.section ? `: ${s.section}` : ''}`
+}
+
+function render(o: {
+  sources: SourceReport[]; failingTwice: string[]; result: SuggestResult; tables: Record<Kind, Topic[]>; gsc: GscResult | null
+  official: Item[]; news: Item[]; topicById: Map<string, Topic>; itemById: Map<string, Item>
+}): { subject: string; text: string; html: string } {
+  const n = o.result.suggestions.length
+  const tableCount = Object.values(o.tables).reduce((a, t) => a + t.length, 0)
+  const nothing = n === 0 && tableCount === 0 && o.official.length === 0 && o.news.length === 0
+
+  const warn: string[] = []
+  if (o.failingTwice.length) warn.push(`Failing two runs in a row: ${o.failingTwice.join('; ')}.`)
+  if (!gscConfigured()) warn.push('Search Console is not connected (GSC_SERVICE_ACCOUNT_JSON isn\'t set), so this digest has no search data.')
+  else if (!o.gsc) warn.push(`Search Console failed: ${o.sources.find(s => s.name === 'Search Console')?.error ?? 'unknown error'}.`)
+  if (o.result.error) warn.push(o.result.error)
+
+  const order = (n: string) => n === 'Search Console' ? 0 : n.startsWith('Our pages') ? 1 : n.startsWith('Google News') ? 3 : 2
+  const sourceLines = [...o.sources].sort((a, b) => order(a.name) - order(b.name) || a.name.localeCompare(b.name)).map(s => `${s.ok ? '✓' : '✗'} ${s.name}: ${s.ok ? `${s.fetched} fetched` : `failed (${s.error})`}${s.blocked.length ? `, blocked: ${s.blocked.join(' ')}` : ''}`)
+  const methodLine = o.result.method === 'claude' ? 'Relevance and suggestions: Claude (Haiku).' : 'Relevance and suggestions: keyword rules (no Anthropic key, or Claude failed).'
+  const range = o.gsc ? `Search Console: ${o.gsc.range.week[0]} to ${o.gsc.range.week[1]}, compared with ${o.gsc.range.prior[0]} to ${o.gsc.range.prior[1]}.` : ''
+
+  if (nothing) {
+    const subject = 'ProPilotLicence trends: nothing new this week'
+    const text = [...warn, 'Nothing new this week.', '', range, methodLine, ...sourceLines].filter(Boolean).join('\n')
+    const html = `<div style="font-family:system-ui,sans-serif;font-size:14px;color:#1e293b">${warn.map(w => `<p style="color:#b91c1c"><b>${esc(w)}</b></p>`).join('')}<p>Nothing new this week.</p><p style="color:#64748b;font-size:12px">${esc(range)}<br>${esc(methodLine)}<br>${sourceLines.map(esc).join('<br>')}</p></div>`
+    return { subject, text, html }
+  }
+
+  const subject = `ProPilotLicence trends: ${n} suggestion${n === 1 ? '' : 's'} for this week`
+  const links = (s: Suggestion) => [...new Map(s.basedOn.flatMap(id => {
+    const t = o.topicById.get(id); if (t) return t.page ? [{ label: pathOf(t.page), url: t.page }] : []
+    const i = o.itemById.get(id); return i ? [{ label: i.publisher ?? i.source, url: i.url }] : []
+  }).map(l => [l.url, l])).values()]
+
+  // Text
+  const T: string[] = warn.length ? [...warn.map(w => `!! ${w}`), ''] : []
+  T.push(`TOP SUGGESTIONS (${n})`)
+  o.result.suggestions.forEach((s, k) => {
+    T.push(`${k + 1}. ${actionText(s)}`, `   Signal: ${s.signal}`, `   Why: ${s.why}`)
+    for (const l of links(s)) T.push(`   ${l.url}`)
+  })
+  for (const k of Object.keys(KIND_LABEL) as Kind[]) {
+    T.push('', `SEARCH CONSOLE: ${KIND_LABEL[k].toUpperCase()} (${o.tables[k].length})`)
+    for (const t of o.tables[k]) T.push(`- ${signalOf(t)}${t.queries.length > 1 ? ` [+${t.queries.length - 1} similar]` : ''}`)
+  }
+  T.push('', `OFFICIAL (${o.official.length})`, ...o.official.map(i => `- ${ist(i.publishedAt)} ${i.publisher ?? ''}: ${i.title}\n  ${i.url}`))
+  T.push('', `NEWS (${o.news.length})`, ...o.news.map(i => `- ${ist(i.publishedAt)} ${i.publisher ?? ''}: ${i.title}\n  ${i.url}`))
+  T.push('', range, methodLine, ...sourceLines, '', 'Nothing here is published. Already-sent items are left out of later digests.')
+
+  // HTML
+  const h = (s: string) => `<h3 style="margin:24px 0 8px;font-size:15px">${s}</h3>`
+  const a = (url: string, label: string) => `<a href="${esc(url)}" style="color:#1d4ed8">${esc(label)}</a>`
+  const topicRows = (ts: Topic[]) => ts.length ? `<table style="border-collapse:collapse;font-size:13px;width:100%">${['<tr style="text-align:left;color:#64748b"><th>Topic</th><th>This week</th><th>28 days before</th><th>Best pos.</th><th>Page</th></tr>', ...ts.map(t => `<tr style="border-top:1px solid #e2e8f0"><td>${esc(t.label)}${t.queries.length > 1 ? `<br><span style="color:#64748b;font-size:12px">+${t.queries.length - 1} similar: ${esc(t.queries.slice(1, 4).join('; '))}</span>` : ''}</td><td>${t.week}</td><td>${t.prior}</td><td>${t.bestPosition?.toFixed(1) ?? ''}</td><td>${t.page ? a(t.page, pathOf(t.page)) : ''}</td></tr>`)].join('')}</table>` : '<p style="color:#64748b">None.</p>'
+  const itemList = (is: Item[]) => is.length ? `<ul style="padding-left:18px">${is.map(i => `<li>${esc(ist(i.publishedAt))} · ${esc(i.publisher ?? i.source)}: ${a(i.url, i.title)}</li>`).join('')}</ul>` : '<p style="color:#64748b">None.</p>'
+  const html = `<div style="font-family:system-ui,sans-serif;font-size:14px;color:#1e293b;max-width:760px">
+${warn.map(w => `<p style="color:#b91c1c;margin:0 0 8px"><b>${esc(w)}</b></p>`).join('')}
+${h(`Top suggestions (${n})`)}
+${n ? `<ol style="padding-left:18px">${o.result.suggestions.map(s => `<li style="margin-bottom:12px"><b>${esc(actionText(s))}</b><br>Signal: ${esc(s.signal)}<br><span style="color:#475569">${esc(s.why)}</span>${links(s).length ? `<br>${links(s).map(l => a(l.url, l.label)).join(' · ')}` : ''}</li>`).join('')}</ol>` : '<p style="color:#64748b">No suggestions this week.</p>'}
+${(Object.keys(KIND_LABEL) as Kind[]).map(k => `${h(`Search Console: ${KIND_LABEL[k]}`)}${topicRows(o.tables[k])}`).join('\n')}
+${h(`Official (${o.official.length})`)}${itemList(o.official)}
+${h(`News (${o.news.length})`)}${itemList(o.news)}
+<p style="color:#64748b;font-size:12px;margin-top:24px">${esc(range)}<br>${esc(methodLine)}<br>${sourceLines.map(esc).join('<br>')}<br>Nothing here is published. Already-sent items are left out of later digests. ${a(SITE, 'propilotlicence.com')}</p>
+</div>`
+  return { subject, text: T.join('\n'), html }
+}

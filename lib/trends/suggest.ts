@@ -1,0 +1,121 @@
+import Anthropic from '@anthropic-ai/sdk'
+import type { Topic } from './gsc'
+import type { Item, Page } from './sources'
+
+// Relevance filter and suggested actions for the weekly digest. With ANTHROPIC_API_KEY, a small
+// model (Haiku) does both; without it, keyword rules. It only suggests: nothing is written or
+// published from here.
+
+export type Suggestion = {
+  basedOn: string[]          // candidate ids: t<n> topics, i<n> items
+  signal: string
+  action: 'new_page' | 'update_page' | 'add_faq'
+  workingTitle: string       // for new_page
+  pagePath: string           // for update_page / add_faq
+  section: string
+  why: string
+}
+export type SuggestResult = { method: 'claude' | 'keywords'; relevantItemIds: string[]; suggestions: Suggestion[]; error?: string }
+
+const KEEP = /pilot|licen[cs]e|\bcpl\b|\batpl\b|\bppl\b|dgca (exam|pariksha)|pariksha|exam|flying (school|training)|\bfto\b|medical|class (1|2|i|ii)\b|air regulation|\bcar\b|civil aviation requirement|rules of the air|vayuyan|adhiniyam|niyam|aircraft rules|eligibility|computer number|egca/i
+const DROP = /\b(crash|accident|killed|dead|death|fare|share price|stock|ipo|quarterly|profit|loss|revenue|merger)\b|cabin crew|air hostess|\bame\b|aircraft maintenance engineer/i
+const RULE_CHANGE = /rule|amend|draft|notif|vayuyan|adhiniyam|niyam|\bcar\b|regulation/i
+
+function keywordSuggest(topics: { id: string; t: Topic }[], items: { id: string; i: Item }[], pages: Page[]): SuggestResult {
+  const relevant = items.filter(({ i }) => KEEP.test(i.title) && (!DROP.test(i.title) || RULE_CHANGE.test(i.title)))
+  const pageTitle = (p: string | null) => pages.find(pg => pg.url === p || pg.path === p)?.title ?? p ?? ''
+  const suggestions: Suggestion[] = []
+  for (const { id, t } of topics) {
+    const path = t.page ? new URL(t.page).pathname : ''
+    if (t.kinds.includes('gap')) suggestions.push({ basedOn: [id], signal: signalOf(t), action: 'new_page', workingTitle: titleCase(t.label), pagePath: '', section: '', why: 'Students are searching for this and no page has it in its title or H1.' })
+    else if (t.kinds.includes('weak') && path) suggestions.push({ basedOn: [id], signal: signalOf(t), action: 'update_page', workingTitle: '', pagePath: path, section: 'title, H1 and the section answering this query', why: `We show up but below the first page with ${pageTitle(t.page)}.` })
+    else if (path) suggestions.push({ basedOn: [id], signal: signalOf(t), action: 'add_faq', workingTitle: '', pagePath: path, section: 'FAQ', why: 'Searches are rising; answer the query directly on the ranking page.' })
+  }
+  for (const { id, i } of relevant.filter(({ i }) => RULE_CHANGE.test(i.title)).slice(0, 2)) {
+    suggestions.push({ basedOn: [id], signal: `${i.publisher ?? i.source}: ${i.title}`, action: 'update_page', workingTitle: '', pagePath: '/guides', section: 'check whether this changes anything we say', why: 'An official or news item mentions a rule change.' })
+  }
+  return { method: 'keywords', relevantItemIds: relevant.map(r => r.id), suggestions: suggestions.slice(0, 5) }
+}
+
+export function signalOf(t: Topic): string {
+  const change = t.prior === 0 ? 'new this week' : `up ${(t.week / (t.prior / 4)).toFixed(1)}x on the weekly average`
+  const rank = t.bestPosition === null ? '' : `, we rank ${t.bestPosition.toFixed(1)}${t.page ? ` with ${new URL(t.page).pathname}` : ''}`
+  return `${t.label}: ${t.week} impressions, ${change}${rank}`
+}
+const titleCase = (s: string) => s.replace(/\b(dgca|cpl|atpl|ppl|fto)\b/gi, m => m.toUpperCase()).replace(/^\w/, c => c.toUpperCase())
+
+const SCHEMA = {
+  type: 'object',
+  additionalProperties: false,
+  required: ['relevant_item_ids', 'suggestions'],
+  properties: {
+    relevant_item_ids: { type: 'array', items: { type: 'string' } },
+    suggestions: {
+      type: 'array',
+      items: {
+        type: 'object',
+        additionalProperties: false,
+        required: ['based_on', 'signal', 'action', 'working_title', 'page_path', 'section', 'why'],
+        properties: {
+          based_on: { type: 'array', items: { type: 'string' } },
+          signal: { type: 'string' },
+          action: { type: 'string', enum: ['new_page', 'update_page', 'add_faq'] },
+          working_title: { type: 'string' },
+          page_path: { type: 'string' },
+          section: { type: 'string' },
+          why: { type: 'string' },
+        },
+      },
+    },
+  },
+} as const
+
+const SYSTEM = `You help the editor of ProPilotLicence (propilotlicence.com), an exam-prep site for Indian DGCA pilot licence exams (CPL/ATPL), decide what to write each week. You only suggest; the editor chooses, and content is later written from source documents.
+
+Two jobs:
+1. Relevance. Of the news/official items, return the ids of those about: pilot licensing, DGCA exams and eligibility, CPL/ATPL, flying schools (FTOs), pilot medicals, Air Regulations content (CARs, rules of the air), the Bharatiya Vayuyan Adhiniyam or Niyam. Drop airline business news, accidents (unless a rule changes as a result), items only about aircraft maintenance engineers (AME) or only about cabin crew, and anything else.
+2. Suggestions. At most 5, ranked by value to students (search demand first, then official rule changes that affect what students must know). Each has exactly one action:
+   - new_page: give a working_title; page_path "".
+   - update_page: page_path must be one of OUR PAGES; name the section to change.
+   - add_faq: page_path must be one of OUR PAGES; section "FAQ"; give the question in why.
+   "signal" states the evidence using only numbers and facts given in the input (for topics, reuse the given signal text). "why" is one short sentence. based_on lists the candidate ids used. Don't invent facts, dates or numbers. Don't suggest anything based only on dropped items. Fewer than 5 is fine; none is fine.`
+
+export async function suggest(topics: { id: string; t: Topic }[], items: { id: string; i: Item }[], pages: Page[]): Promise<SuggestResult> {
+  if (!process.env.ANTHROPIC_API_KEY) return keywordSuggest(topics, items, pages)
+  if (!topics.length && !items.length) return { method: 'claude', relevantItemIds: [], suggestions: [] }
+  const input = [
+    'OUR PAGES (path | title | H1):',
+    ...pages.map(p => `${p.path} | ${p.title} | ${p.h1}`),
+    '',
+    'SEARCH CONSOLE TOPICS (id | kinds | signal | queries):',
+    ...topics.map(({ id, t }) => `${id} | ${t.kinds.join(',')} | ${signalOf(t)} | ${t.queries.slice(0, 5).join('; ')}`),
+    '',
+    'NEWS AND OFFICIAL ITEMS (id | source | publisher | date | title):',
+    ...items.map(({ id, i }) => `${id} | ${i.source} | ${i.publisher ?? ''} | ${i.publishedAt?.slice(0, 10) ?? ''} | ${i.title}${i.summary ? ` | ${i.summary.slice(0, 200)}` : ''}`),
+  ].join('\n')
+  try {
+    const client = new Anthropic({ timeout: 45_000, maxRetries: 1 })
+    const res = await client.messages.create({
+      model: 'claude-haiku-5-5',
+      max_tokens: 4000,
+      system: SYSTEM,
+      messages: [{ role: 'user', content: input }],
+      output_config: { format: { type: 'json_schema', schema: SCHEMA as unknown as Record<string, unknown> } },
+    })
+    if (res.stop_reason !== 'end_turn') throw new Error(`stopped: ${res.stop_reason}`)
+    const text = res.content.find(b => b.type === 'text')?.text ?? ''
+    const out = JSON.parse(text) as { relevant_item_ids: string[]; suggestions: { based_on: string[]; signal: string; action: Suggestion['action']; working_title: string; page_path: string; section: string; why: string }[] }
+    const ids = new Set([...topics.map(t => t.id), ...items.map(i => i.id)])
+    return {
+      method: 'claude',
+      relevantItemIds: out.relevant_item_ids.filter(id => ids.has(id)),
+      suggestions: out.suggestions.slice(0, 5).map(s => ({
+        basedOn: s.based_on.filter(id => ids.has(id)), signal: s.signal, action: s.action,
+        workingTitle: s.working_title, pagePath: s.page_path, section: s.section, why: s.why,
+      })),
+    }
+  } catch (e) {
+    const r = keywordSuggest(topics, items, pages)
+    return { ...r, error: `Claude failed (${e instanceof Error ? e.message : String(e)}); used keyword rules` }
+  }
+}
