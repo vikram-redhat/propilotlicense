@@ -3,6 +3,7 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import { fetchSearchConsole, gscConfigured, tokens, type GscResult, type Topic } from './gsc'
 import { dedupeStories, fetchNews, fetchOfficial, KNOWN_BLOCKED, run, sitePages, type Item, type Page, type SourceReport } from './sources'
 import { signalOf, suggest, type Suggestion, type SuggestResult } from './suggest'
+import { ignoreLink } from './ignore'
 
 // The weekly trend digest (run by app/api/cron/trends): what students are starting to search for
 // and what's changing at DGCA and the ministry, each with a suggested page to write or update.
@@ -112,6 +113,14 @@ function render(o: {
   official: Item[]; news: Item[]; topicById: Map<string, Topic>; itemById: Map<string, Item>
 }): { subject: string; text: string; html: string } {
   const n = o.result.suggestions.length
+  // Ignore links: a topic is ignored under every kind, so it can't come back as another one.
+  const topicFps = (t: Topic) => (Object.keys(KIND_LABEL) as Kind[]).map(k => topicFp(k, t))
+  const suggestionFps = (s: Suggestion) => [...new Set(s.basedOn.flatMap(id => {
+    const t = o.topicById.get(id); if (t) return topicFps(t)
+    const i = o.itemById.get(id); return i ? [itemFp(i)] : []
+  }))]
+  const ign = (fps: string[]) => fps.length ? ignoreLink(fps) : null
+  const ignA = (fps: string[]) => { const u = ign(fps); return u ? ` <a href="${esc(u)}" style="color:#94a3b8;font-size:12px">Ignore</a>` : '' }
   const tableCount = Object.values(o.tables).reduce((a, t) => a + t.length, 0)
   const nothing = n === 0 && tableCount === 0 && o.official.length === 0 && o.news.length === 0
 
@@ -146,28 +155,29 @@ function render(o: {
   o.result.suggestions.forEach((s, k) => {
     T.push(`${k + 1}. ${actionText(s)}`, `   Signal: ${s.signal}`, `   Why: ${s.why}`)
     for (const l of links(s)) T.push(`   ${l.url}`)
+    const u = ign(suggestionFps(s)); if (u) T.push(`   Ignore: ${u}`)
   })
   for (const k of Object.keys(KIND_LABEL) as Kind[]) {
     T.push('', `SEARCH CONSOLE: ${KIND_LABEL[k].toUpperCase()} (${o.tables[k].length})`)
-    for (const t of o.tables[k]) T.push(`- ${signalOf(t)}${t.queries.length > 1 ? ` [+${t.queries.length - 1} similar]` : ''}`)
+    for (const t of o.tables[k]) T.push(`- ${signalOf(t)}${t.queries.length > 1 ? ` [+${t.queries.length - 1} similar]` : ''}`, `  Ignore: ${ign(topicFps(t))}`)
   }
-  T.push('', `OFFICIAL (${o.official.length})`, ...o.official.map(i => `- ${ist(i.publishedAt)} ${i.publisher ?? ''}: ${i.title}\n  ${i.url}`))
-  T.push('', `NEWS (${o.news.length})`, ...o.news.map(i => `- ${ist(i.publishedAt)} ${i.publisher ?? ''}: ${i.title}\n  ${i.url}`))
+  T.push('', `OFFICIAL (${o.official.length})`, ...o.official.map(i => `- ${ist(i.publishedAt)} ${i.publisher ?? ''}: ${i.title}\n  ${i.url}\n  Ignore: ${ign([itemFp(i)])}`))
+  T.push('', `NEWS (${o.news.length})`, ...o.news.map(i => `- ${ist(i.publishedAt)} ${i.publisher ?? ''}: ${i.title}\n  ${i.url}\n  Ignore: ${ign([itemFp(i)])}`))
   T.push('', range, methodLine, ...sourceLines, '', 'Nothing here is published. Already-sent items are left out of later digests.')
 
   // HTML
   const h = (s: string) => `<h3 style="margin:24px 0 8px;font-size:15px">${s}</h3>`
   const a = (url: string, label: string) => `<a href="${esc(url)}" style="color:#1d4ed8">${esc(label)}</a>`
-  const topicRows = (ts: Topic[]) => ts.length ? `<table style="border-collapse:collapse;font-size:13px;width:100%">${['<tr style="text-align:left;color:#64748b"><th>Topic</th><th>This week</th><th>28 days before</th><th>Best pos.</th><th>Page</th></tr>', ...ts.map(t => `<tr style="border-top:1px solid #e2e8f0"><td>${esc(t.label)}${t.queries.length > 1 ? `<br><span style="color:#64748b;font-size:12px">+${t.queries.length - 1} similar: ${esc(t.queries.slice(1, 4).join('; '))}</span>` : ''}</td><td>${t.week}</td><td>${t.prior}</td><td>${t.bestPosition?.toFixed(1) ?? ''}</td><td>${t.page ? a(t.page, pathOf(t.page)) : ''}</td></tr>`)].join('')}</table>` : '<p style="color:#64748b">None.</p>'
-  const itemList = (is: Item[]) => is.length ? `<ul style="padding-left:18px">${is.map(i => `<li>${esc(ist(i.publishedAt))} · ${esc(i.publisher ?? i.source)}: ${a(i.url, i.title)}</li>`).join('')}</ul>` : '<p style="color:#64748b">None.</p>'
+  const topicRows = (ts: Topic[]) => ts.length ? `<table style="border-collapse:collapse;font-size:13px;width:100%">${['<tr style="text-align:left;color:#64748b"><th>Topic</th><th>This week</th><th>28 days before</th><th>Best pos.</th><th>Page</th><th></th></tr>', ...ts.map(t => `<tr style="border-top:1px solid #e2e8f0"><td>${esc(t.label)}${t.queries.length > 1 ? `<br><span style="color:#64748b;font-size:12px">+${t.queries.length - 1} similar: ${esc(t.queries.slice(1, 4).join('; '))}</span>` : ''}</td><td>${t.week}</td><td>${t.prior}</td><td>${t.bestPosition?.toFixed(1) ?? ''}</td><td>${t.page ? a(t.page, pathOf(t.page)) : ''}</td><td>${ignA(topicFps(t))}</td></tr>`)].join('')}</table>` : '<p style="color:#64748b">None.</p>'
+  const itemList = (is: Item[]) => is.length ? `<ul style="padding-left:18px">${is.map(i => `<li>${esc(ist(i.publishedAt))} · ${esc(i.publisher ?? i.source)}: ${a(i.url, i.title)}${ignA([itemFp(i)])}</li>`).join('')}</ul>` : '<p style="color:#64748b">None.</p>'
   const html = `<div style="font-family:system-ui,sans-serif;font-size:14px;color:#1e293b;max-width:760px">
 ${warn.map(w => `<p style="color:#b91c1c;margin:0 0 8px"><b>${esc(w)}</b></p>`).join('')}
 ${h(`Top suggestions (${n})`)}
-${n ? `<ol style="padding-left:18px">${o.result.suggestions.map(s => `<li style="margin-bottom:12px"><b>${esc(actionText(s))}</b><br>Signal: ${esc(s.signal)}<br><span style="color:#475569">${esc(s.why)}</span>${links(s).length ? `<br>${links(s).map(l => a(l.url, l.label)).join(' · ')}` : ''}</li>`).join('')}</ol>` : '<p style="color:#64748b">No suggestions this week.</p>'}
+${n ? `<ol style="padding-left:18px">${o.result.suggestions.map(s => `<li style="margin-bottom:12px"><b>${esc(actionText(s))}</b><br>Signal: ${esc(s.signal)}<br><span style="color:#475569">${esc(s.why)}</span>${links(s).length ? `<br>${links(s).map(l => a(l.url, l.label)).join(' · ')}` : ''}${ignA(suggestionFps(s))}</li>`).join('')}</ol>` : '<p style="color:#64748b">No suggestions this week.</p>'}
 ${(Object.keys(KIND_LABEL) as Kind[]).map(k => `${h(`Search Console: ${KIND_LABEL[k]}`)}${topicRows(o.tables[k])}`).join('\n')}
 ${h(`Official (${o.official.length})`)}${itemList(o.official)}
 ${h(`News (${o.news.length})`)}${itemList(o.news)}
-<p style="color:#64748b;font-size:12px;margin-top:24px">${esc(range)}<br>${esc(methodLine)}<br>${sourceLines.map(esc).join('<br>')}<br>Nothing here is published. Already-sent items are left out of later digests. ${a(SITE, 'propilotlicence.com')}</p>
+<p style="color:#64748b;font-size:12px;margin-top:24px">${esc(range)}<br>${esc(methodLine)}<br>${sourceLines.map(esc).join('<br>')}<br>Nothing here is published. Already-sent items are left out of later digests; Ignore keeps an item out for good (it asks you to confirm; links last 60 days). ${a(SITE, 'propilotlicence.com')}</p>
 </div>`
   return { subject, text: T.join('\n'), html }
 }

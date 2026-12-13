@@ -95,6 +95,8 @@ export const OFFICIAL_QUERIES = [
 export const NEWS_QUERIES = [
   '"DGCA pilot"', '"DGCA exam"', '"pilot licence India"', '"commercial pilot licence India"',
   '"Bharatiya Vayuyan"', '"flying training organisation India"',
+  // DGCA's own CAR lists can't be read (see above), so CAR changes come in through the news.
+  '"DGCA draft CAR"', '"DGCA Civil Aviation Requirements"',
 ]
 
 // Same story from several outlets → one item: titles whose words overlap by 60% or more.
