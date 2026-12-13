@@ -50,6 +50,9 @@ export async function POST(req: Request) {
   if (bad) return bad
   const db = createServiceClient()
   const status = action === 'ignore' ? 'ignored' : 'sent'
+  // Undo removes the placeholder rows an ignore added (no data: never in a digest), so those
+  // kinds can still appear later.
+  if (action === 'restore') await db.from('trend_items').delete().in('fingerprint', fps).is('data', null)
   const { data, error } = await db.from('trend_items').update({ status }).in('fingerprint', fps).select('fingerprint')
   if (error) return page('Couldn’t change it', `<p>${escapeHtml(error.message)}</p><p>Try again in a minute.</p>`, 500)
   // A topic's other kinds (e.g. it was Rising, later Weak) may not have rows yet: add them as
