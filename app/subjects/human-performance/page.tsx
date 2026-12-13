@@ -1,3 +1,4 @@
+import SampleQuestionsLink from '@/components/SampleQuestionsLink'
 import Link from 'next/link'
 import LandingHeader from '@/components/LandingHeader'
 import Breadcrumbs from '@/components/Breadcrumbs'
@@ -40,6 +41,7 @@ export default async function HumanPerformanceSubjectPage() {
         <h1 style={{ fontFamily: 'var(--font-outfit),sans-serif', fontSize: 32, fontWeight: 700, color: 'var(--clr-text)', letterSpacing: '-0.5px', lineHeight: 1.2, marginBottom: 12 }}>
           Human Performance and Limitations (Human Factors)
         </h1>
+        <SampleQuestionsLink slug="human-performance" from="subject-human-performance" />
         <p style={{ fontSize: 16, color: 'var(--clr-text-med)', lineHeight: 1.65, marginBottom: 32 }}>
           Human Performance and Limitations, often called human factors, is examined as part of the DGCA Air Regulations paper. It covers how the body and mind affect flying: hypoxia and the effects of altitude, spatial disorientation and illusions, vision, hearing, sleep and fatigue, stress, decision-making and crew resource management. The ProPilotLicence Captain Panel recommends RK Bali, Air Regulations (Eleventh Revised Edition, 2018), chapter {chapter.number}, as the study text.
         </p>

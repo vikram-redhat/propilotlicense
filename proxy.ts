@@ -59,6 +59,7 @@ export async function proxy(request: NextRequest) {
     pathname === '/pricing' ||
     pathname === '/dgca-updates' ||
     pathname === '/dgca-pariksha-notice-board' ||
+    pathname === '/questions' || pathname.startsWith('/questions/') ||
     pathname === '/api/region' ||
     pathname.startsWith('/checkout') ||
     pathname.startsWith('/subjects') ||
@@ -78,8 +79,9 @@ export async function proxy(request: NextRequest) {
     if (isDeadLicencePath(pathname)) {
       return NextResponse.rewrite(new URL('/__not-found', request.url))
     }
-    // The new-rules practice set is linked from the guides for new students: signup first.
-    const loginUrl = new URL(pathname === NEW_RULES_PATH ? '/signup' : '/login', request.url)
+    // The new-rules practice set and the sample-question pages' subject sessions are linked
+    // for new students: signup first.
+    const loginUrl = new URL(pathname === NEW_RULES_PATH || pathname.startsWith('/practice/subject/') ? '/signup' : '/login', request.url)
     loginUrl.searchParams.set('next', pathname)
     return NextResponse.redirect(loginUrl)
   }

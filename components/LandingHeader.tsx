@@ -156,6 +156,9 @@ export default function LandingHeader({ name: initialName, isLoggedIn: initialIs
                   <Link href="/subjects" data-cta="nav-subjects" onClick={() => setSubjectsMenuOpen(false)} style={{ ...menuLink, fontWeight: 600, borderTop: 'none' }}>
                     All subjects
                   </Link>
+                  <Link href="/questions" data-cta="nav-subjects" data-cta-variant="sample-questions" onClick={() => setSubjectsMenuOpen(false)} style={menuLink}>
+                    Free sample questions
+                  </Link>
                   {subjects.map(sub => (
                     <Link key={sub.key} href={isLoggedIn ? sub.hrefLoggedIn : sub.href} data-cta="nav-subjects" onClick={() => setSubjectsMenuOpen(false)} style={menuLink}>
                       {sub.title}
@@ -304,6 +307,7 @@ export default function LandingHeader({ name: initialName, isLoggedIn: initialIs
               {drawerSection === 'subjects' && (
                 <div style={{ borderBottom: '1px solid var(--clr-border)', paddingBottom: 6 }}>
                   <Link href="/subjects" data-cta="nav-subjects" onClick={closeDrawer} style={{ ...drawerSubLink, fontWeight: 600 }}>All subjects</Link>
+                  <Link href="/questions" data-cta="nav-subjects" data-cta-variant="sample-questions" onClick={closeDrawer} style={drawerSubLink}>Free sample questions</Link>
                   {subjects.map(sub => (
                     <Link key={sub.key} href={isLoggedIn ? sub.hrefLoggedIn : sub.href} data-cta="nav-subjects" onClick={closeDrawer} style={drawerSubLink}>{sub.title}</Link>
                   ))}

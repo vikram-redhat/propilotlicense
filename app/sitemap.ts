@@ -1,3 +1,4 @@
+import { SAMPLE_SUBJECTS, sampleSets, samplePath } from '@/lib/sample-sets'
 import { niyamLastmod } from '@/lib/niyam'
 import type { MetadataRoute } from 'next'
 import { SUBJECTS } from '@/lib/subjects'
@@ -23,7 +24,8 @@ const STATIC_PAGE_UPDATED = {
   humanPerformance: '2026-11-16', // /subjects/human-performance; its lastmod also follows the RK Bali book's questions
   terms: '2026-06-29',
   dgcaUpdates: '2026-11-19', // /dgca-updates; its lastmod also follows the last notice check
-  noticeBoard: '2026-12-13', // /dgca-pariksha-notice-board; also follows the last notice check
+  noticeBoard: '2026-12-13',
+  questions: '2026-12-14', // /questions and the sample-question pages // /dgca-pariksha-notice-board; also follows the last notice check
 }
 
 // Refresh hourly so new and reviewed questions and chapter changes reach the subject and
@@ -41,6 +43,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     console.error(e)
   }
   const lastChecked = await getLastChecked()
+  const samples = await sampleSets().catch(() => ({} as Awaited<ReturnType<typeof sampleSets>>))
 
   const chapters = allChapterPages()
   const seriesUpdated = (series: (typeof GUIDE_SERIES)[number]) =>
@@ -51,6 +54,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${BASE}/about`, lastModified: STATIC_PAGE_UPDATED.about, changeFrequency: 'monthly', priority: 0.7 },
     { url: `${BASE}/subjects`, lastModified: STATIC_PAGE_UPDATED.subjects, changeFrequency: 'monthly', priority: 0.8 },
     { url: `${BASE}/dgca-updates`, lastModified: laterDate(STATIC_PAGE_UPDATED.dgcaUpdates, lastChecked), changeFrequency: 'weekly', priority: 0.7 },
+    { url: `${BASE}/questions`, lastModified: STATIC_PAGE_UPDATED.questions, changeFrequency: 'weekly', priority: 0.7 },
+    ...SAMPLE_SUBJECTS.filter(s => samples[s.slug]?.live).map(s => ({ url: `${BASE}${samplePath(s.slug)}`, lastModified: STATIC_PAGE_UPDATED.questions, changeFrequency: 'monthly' as const, priority: 0.75 })),
     { url: `${BASE}/dgca-pariksha-notice-board`, lastModified: laterDate(STATIC_PAGE_UPDATED.noticeBoard, lastChecked), changeFrequency: 'daily', priority: 0.7 },
     { url: `${BASE}/guides`, lastModified: laterDate(STATIC_PAGE_UPDATED.guides, ...GUIDE_SERIES.map(seriesUpdated)), changeFrequency: 'weekly', priority: 0.7 },
     { url: `${BASE}/pricing`, lastModified: STATIC_PAGE_UPDATED.pricing, changeFrequency: 'monthly', priority: 0.6 },

@@ -1,3 +1,4 @@
+import SampleQuestionsLink from '@/components/SampleQuestionsLink'
 import { applyInForce } from '@/lib/niyam'
 import { RK_BALI_FAQ_SWAPS } from '@/lib/niyam-swaps'
 import { notFound } from 'next/navigation'
@@ -155,6 +156,8 @@ export default async function BookPage({ params }: { params: Promise<{ book: str
         </div>
 
         {book.slug === 'rk-bali-air-regulations' && <BvnNotice style={{ marginBottom: 24 }} />}
+        {book.slug === 'rk-bali-air-regulations' && <SampleQuestionsLink slug="air-regulations" from="book-rk-bali" />}
+        {book.slug === 'ic-joshi-aviation-meteorology' && <SampleQuestionsLink slug="aviation-meteorology" from="book-ic-joshi" />}
 
         {/* Chapter breakdown */}
         <section style={{ marginBottom: 48 }}>

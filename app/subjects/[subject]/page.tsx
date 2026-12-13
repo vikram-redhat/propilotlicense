@@ -1,3 +1,4 @@
+import SampleQuestionsLink from '@/components/SampleQuestionsLink'
 import { notFound } from 'next/navigation'
 import Link from 'next/link'
 import LandingHeader from '@/components/LandingHeader'
@@ -91,6 +92,7 @@ export default async function SubjectPage({ params }: { params: Promise<{ subjec
           DGCA CPL {subject.title}
         </h1>
         {isAirRegs && <BvnNotice style={{ marginBottom: 16 }} />}
+        <SampleQuestionsLink slug={subject.slug} from={`subject-${subject.slug}`} />
         <p style={{ fontSize: 16, color: 'var(--clr-text-med)', lineHeight: 1.65, marginBottom: 32 }}>
           {subject.description}
         </p>

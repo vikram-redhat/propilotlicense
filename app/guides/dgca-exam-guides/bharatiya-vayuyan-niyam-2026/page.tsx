@@ -1,3 +1,4 @@
+import { sampleSets } from '@/lib/sample-sets'
 import LandingHeader from '@/components/LandingHeader'
 import { getHeaderAuthState } from '@/lib/supabase-server'
 import SiteFooter from '@/components/SiteFooter'
@@ -31,12 +32,14 @@ export async function generateMetadata() {
 const pageHtml = () => applyInForce(ARTICLE_HTML.replace('{{UPDATED}}',
   new Date(POST.updatedAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })), NIYAM_GUIDE_SWAPS, PATH)
 const QUIZ_MARKER = '<!--NEW_RULES_QUIZ-->'
+const RELATED_LAST = '<li><a href="https://pib.gov.in/FactsheetDetails.aspx?Id=151161" data-cta="bvn-pib-factsheet">Official summary: PIB factsheet on the Bharatiya Vayuyan Niyam, 2026</a></li>'
 
 export default async function BharatiyaVayuyanNiyamPage() {
-  const [{ isLoggedIn, name }, quiz, count] = await Promise.all([
+  const [{ isLoggedIn, name }, quiz, count, samples] = await Promise.all([
     getHeaderAuthState(),
     newRulesQuiz(),
     newRulesQuestionCount().catch(() => null),
+    sampleSets().catch(() => ({} as Awaited<ReturnType<typeof sampleSets>>)),
   ])
   // The bottom CTA and the quiz's end link go into the new-rules set (through signup when
   // logged out); the quiz renders at QUIZ_MARKER, or not at all if its questions can't be read.
@@ -44,6 +47,10 @@ export default async function BharatiyaVayuyanNiyamPage() {
   const html = pageHtml()
     .replace('{{NEW_RULES_HREF}}', ctaHref)
     .replace('{{NEW_RULES_COUNT}} ', count ? `${count} ` : '')
+    // Once the Air Regulations sample set is live: one line in Related (lib/sample-sets.ts).
+    .replace(RELATED_LAST, samples['air-regulations']?.live
+      ? `${RELATED_LAST}\n    <li><a href="/questions/air-regulations" data-cta="sample-link" data-cta-variant="niyam-guide">20 free Air Regulations questions with answers</a></li>`
+      : RELATED_LAST)
   const [before, after] = html.split(QUIZ_MARKER)
   return (
     <div style={{ minHeight: '100vh', background: 'var(--clr-surface)', color: 'var(--clr-text)' }}>

@@ -1,3 +1,4 @@
+import { sampleSetsStatusLine } from '@/lib/sample-sets'
 import { applyPortalBanners, calendarNoticeYear, processCalendarNotice, refreshExamData, revalidateSessionPages, type CalendarOutcome, type PortalOutcome } from '@/lib/dgca-sessions'
 import { createServiceClient } from '@/lib/supabase'
 import { sendOwnerEmail } from '@/lib/email'
@@ -130,6 +131,11 @@ export async function GET(req: Request) {
 
   const latestPublished = Math.max(...DGCA_EXAMS.calendars.filter(c => c.status === 'published').map(c => c.year))
   const extra = portalAndCalendarSections(portal, calendars)
+  // Weekly, on Monday's first (13:00 IST) scheduled run: how the sample-question sets stand.
+  const ist = new Date(Date.now() + 5.5 * 3600 * 1000)
+  const weekly = (trigger === 'cron' && ist.getUTCDay() === 1 && ist.getUTCHours() < 16) || params.get('weekly') === '1'
+  const sampleLine = weekly ? await sampleSetsStatusLine().catch(e => `Sample sets: couldn't be read (${e instanceof Error ? e.message : e}).`) : null
+  if (sampleLine) { extra.html += `\n<p style="margin:0 0 14px;font-size:14px;"><strong>Weekly:</strong> ${escapeHtml(sampleLine)}</p>`; extra.text += `\nWeekly: ${sampleLine}\n` }
   const email = changes.length || portal.updated.length
     ? changesEmail(changes, { firstRun: !baseline, found: notices.length, afterYear: latestPublished, published, test, extraHtml: extra.html, extraText: extra.text })
     : null
@@ -142,12 +148,18 @@ export async function GET(req: Request) {
     calendars: calendars.map(({ parsed, ...c }) => ({ ...c, sessions: parsed?.sessions.length ?? 0, ignoredRows: parsed?.ignored.length ?? 0 })),
     portal: { updated: portal.updated.map(u => ({ session: u.name, open: u.banner.open, close: u.banner.close, was: u.was })), unmatched: portal.unmatched.map(u => u.title), note: portal.note },
     dataSource: examData.source,
+    sampleSets: sampleLine,
     results: published,
   }
   if (dry) return Response.json({ ok: true, dry: true, ...summary, email: email && { subject: email.subject, text: email.text } })
 
   let emailError: string | null = null
   if (email) await sendOwnerEmail(email).catch(err => { emailError = String(err?.message ?? err) })
+  // No changes this run, but it's the weekly run: the status line on its own.
+  else if (sampleLine && !dry) await sendOwnerEmail({
+    subject: `${test ? '[TEST] ' : ''}DGCA check: weekly status`, text: sampleLine,
+    html: `<p style="font-family:-apple-system,Segoe UI,Roboto,sans-serif;font-size:14px;">${escapeHtml(sampleLine)}</p>`,
+  }).catch(err => { emailError = String(err?.message ?? err) })
   const { error: writeError } = await db.from('dgca_notice_snapshots').insert({
     ok: true, notices, changes, emailed: email && !emailError ? 'changes' : null, email_error: emailError, trigger,
   })
