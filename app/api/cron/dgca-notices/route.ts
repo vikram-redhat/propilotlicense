@@ -1,4 +1,4 @@
-import { applyPortalBanners, calendarNoticeYear, processCalendarNotice, refreshExamData, type CalendarOutcome, type PortalOutcome } from '@/lib/dgca-sessions'
+import { applyPortalBanners, calendarNoticeYear, processCalendarNotice, refreshExamData, revalidateSessionPages, type CalendarOutcome, type PortalOutcome } from '@/lib/dgca-sessions'
 import { createServiceClient } from '@/lib/supabase'
 import { sendOwnerEmail } from '@/lib/email'
 import { expireLapsedPlans } from '@/lib/subscription-grants'
@@ -6,7 +6,7 @@ import { pingIndexNow } from '@/lib/indexnow'
 import { DGCA_EXAMS, escapeHtml, formatShortDate, sessionById } from '@/lib/dgca-exams'
 import { EXAM_RESULTS_PATH, UPDATES_PATH } from '@/lib/dgca-updates'
 import {
-  matchResultSession, noticeDateFromTitle, resultActionLink, revalidateResultPages,
+  matchResultSession, noticeDateFromTitle, resultActionLink,
 } from '@/lib/dgca-results'
 import {
   changesEmail, diffNotices, failingEmail, fetchNotices, groupOf, GROUPS, isPilotBoardResult, newCalendarYears, notPublishedReason,
@@ -154,7 +154,8 @@ export async function GET(req: Request) {
   if (writeError) console.error('[dgca-notices] log write failed:', writeError.message)
 
   // The results pages (and the last check's date on every page that shows it).
-  revalidateResultPages(true)
+  // …and the session data (portal dates, calendars) behind the exam dates page and the bar.
+  revalidateSessionPages()
   const indexNow = live.length && !test
     ? await pingIndexNow([EXAM_RESULTS_PATH, UPDATES_PATH].map(p => `https://www.propilotlicence.com${p}`))
     : null
