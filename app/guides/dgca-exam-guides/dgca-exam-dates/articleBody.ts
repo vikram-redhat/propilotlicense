@@ -12,6 +12,8 @@
 // - "On exam day" and "How to apply": DGCA's Regular Session 04 instructions added 13 Dec 2026;
 // - {{JANUARY_FAQ}}: "When are the DGCA exams in January <year>?" (added 13 Dec 2026), the same
 //   text until the calendar is out, then its January sessions;
+// - {{OLODE_FAQ}}: "When are the DGCA on-demand (OLODE) exams?" (added 14 Dec 2026): the last
+//   complete year's OLODE sessions, then the next one, or that it isn't published yet;
 // - {{NEXT_REGULAR}}: the first sentence of the first FAQ answer, naming the next regular session;
 // - {{TOP_CTA}}: "Sitting <next regular session>? Practise your papers free" (data-cta="exam-dates-top");
 // - {{LATEST_RESULTS}}: a line under the next-exams table linking to the results guide.
@@ -107,6 +109,8 @@ export const ARTICLE_HTML = String.raw`
 {{CALENDAR_RELEASE_FAQ}}
 
 {{JANUARY_FAQ}}
+
+{{OLODE_FAQ}}
 
   <p class="faq-q">Where are the DGCA exam centres?</p>
   <p>{{CENTRES_FAQ}}</p>

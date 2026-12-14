@@ -287,6 +287,7 @@ export default async function CplRoadmapIndiaPost() {
           <Prose>
             <p>A fresh Indian CPL is a licence to fly commercially — but not on commercial airliners yet. Airlines require a type rating on their specific aircraft type (A320, B737, ATR 72) and minimum flight hours above what a fresh CPL provides.</p>
             <p>The path from CPL to an airline first officer seat — the topic of the next article in this series — involves either a cadet programme, a self-funded type rating, or hours-building in general aviation or charter before airline applications. Airline first officers at major Indian carriers earn approximately ₹1.5–2.5 lakhs per month at entry level, rising substantially with seniority and command upgrade.</p>
+            <p><a href="https://www.airbus.com/en/newsroom/press-releases/2026-12-india-requires-3480-new-aircraft-and-160000-aviation-professionals" target="_blank" rel="noopener noreferrer">Airbus&apos;s India Market and Services Forecast (December 2026)</a> expects India&apos;s pilot workforce to roughly quadruple to about 50,000 by 2045, as the commercial fleet grows about five-fold.</p>
             <p>The airline hiring article covers this in full. The point here is simply that the CPL is the beginning of the career, not the end of the journey — and knowing that helps you plan realistically for what comes after the licence.</p>
           </Prose>
         </Section>

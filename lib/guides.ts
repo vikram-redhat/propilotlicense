@@ -103,7 +103,7 @@ export const GUIDE_SERIES: GuideSeries[] = [
         metaDescription:
           'The complete step-by-step guide to becoming a commercial pilot in India. From 12th standard to CPL — eligibility, medicals, SPL, flight training, DGCA theory exams, costs, timelines, and training abroad.',
         publishedAt: '2026-07-09',
-        updatedAt: '2026-12-13',
+        updatedAt: '2026-12-14',
         excerpt:
           'Every year thousands of people in India decide they want to fly commercially, then spend months researching without a clear picture of the path. This is that picture — from eligibility check to CPL in hand, with honest numbers at every stage.',
         reviewedBy: 'ProPilotLicence Captain Panel',

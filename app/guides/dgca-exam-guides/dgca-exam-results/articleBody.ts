@@ -29,7 +29,7 @@ export const ARTICLE_HTML = String.raw`
 {{AWAITING_RESULTS}}
 
   <h2>How DGCA publishes results</h2>
-  <p>When a session's results are ready, DGCA posts a public notice on the Pariksha portal's <strong>Notice Board – Pilot</strong> announcing that they've been declared. The notice doesn't list candidates: DGCA's notices say results are not published separately, and each candidate checks their own result through their <strong>Pariksha portal login</strong>.</p>
+  <p>When a session's results are ready, DGCA posts a public notice on the Pariksha portal's <strong><a href="/dgca-pariksha-notice-board">Notice Board – Pilot</a></strong> announcing that they've been declared. The notice doesn't list candidates: DGCA's notices say results are not published separately, and each candidate checks their own result through their <strong>Pariksha portal login</strong>.</p>
 
   <h2>How to check your result</h2>
   <ol>
@@ -72,6 +72,7 @@ export const ARTICLE_HTML = String.raw`
     <li><a href="/guides/dgca-exam-guides/dgca-exam-dates">DGCA exam dates: next sessions, portal windows and centres</a></li>
     <li><a href="/subjects">All DGCA CPL subjects and practice questions</a></li>
     <li><a href="/guides/dgca-exam-guides/dgca-cpl-books">Which books should I study for the DGCA CPL theory exams?</a></li>
+    <li><a href="/dgca-pariksha-notice-board">DGCA Pariksha notice board: the latest pilot notices</a></li>
     <li><a href="/dgca-updates">All DGCA updates: exam dates, results and rule changes</a></li>
   </ul>
 

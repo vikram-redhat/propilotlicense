@@ -97,6 +97,20 @@ ${[...byCity].sort(([a], [b]) => a.localeCompare(b)).map(([city, centres]) => ` 
     ? (january.length ? `${january.map(x => `${x.name}: ${formatRangeLong(x.examStart, x.examEnd)}`).join('; ')}. See the ${next.year} calendar above for every session.` : `DGCA's ${next.year} calendar has no sessions in January. See the calendar above for the first sessions of the year.`)
     : notYet)}</p>`
 
+  // "When are the DGCA on-demand (OLODE) exams?": the OLODE sessions of the latest year whose
+  // OLODE sessions have all finished, then the next upcoming one (or that it isn't out yet).
+  const olodeYears = [...new Set(DGCA_EXAMS.sessions.filter(x => x.type === 'olode').map(x => Number(x.examStart.slice(0, 4))))].sort((a, b) => b - a)
+  const olodePastYear = olodeYears.find(y => sessionsInYear(y).filter(x => x.type === 'olode').every(x => x.examEnd < today))
+  const olodePast = olodePastYear ? sessionsInYear(olodePastYear).filter(x => x.type === 'olode') : []
+  const olodeNext = upcomingSessions(today, 'olode')[0]
+  const olodeFaq = `  <p class="faq-q">When are the DGCA on-demand (OLODE) exams?</p>
+  <p>${e([
+    olodePast.length ? `In ${olodePastYear}, DGCA ran ${olodePast.length} on-demand (OLODE) sessions: ${olodePast.map(x => `${x.name.replace(` of ${olodePastYear}`, '')} (${dayMonthRange(x.examStart, x.examEnd)})`).join(', ')}.` : '',
+    olodeNext
+      ? `The next is ${olodeNext.name}, from ${formatRangeLong(olodeNext.examStart, olodeNext.examEnd)}.`
+      : "DGCA hasn't published the next on-demand dates yet. OLODE sessions run eight times a year; we'll list them here as soon as they're out.",
+  ].filter(Boolean).join(' '))}</p>`
+
   // The first FAQ answer names the next regular session. The FAQ schema is built from this
   // HTML after it's filled in, so the visible answer and the schema always match.
   const regular = upcomingSessions(today, 'regular')[0]
@@ -125,6 +139,7 @@ ${[...byCity].sort(([a], [b]) => a.localeCompare(b)).map(([city, centres]) => ` 
     .replace('{{CALENDAR_NEXT_YEAR}}', calendarNextYear)
     .replace('{{NEXT_REGULAR}}', nextRegular)
     .replace('{{JANUARY_FAQ}}', januaryFaq)
+    .replace('{{OLODE_FAQ}}', olodeFaq)
     .replace('{{CENTRES_FAQ}}', centresFaq)
     .replace('{{CALENDAR_RELEASE_FAQ}}', calendarReleaseFaq)
 
