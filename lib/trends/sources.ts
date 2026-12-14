@@ -31,13 +31,13 @@ export type SourceReport = { name: string; ok: boolean; fetched: number; error: 
 const UA = 'Mozilla/5.0 (compatible; ProPilotLicenceTrends/1.0; +https://www.propilotlicence.com)'
 const DAY = 86400000
 
-async function get(url: string, timeoutMs = 15000): Promise<string> {
+export async function get(url: string, timeoutMs = 15000): Promise<string> {
   const res = await fetch(url, { headers: { 'User-Agent': UA }, signal: AbortSignal.timeout(timeoutMs), cache: 'no-store' })
   if (!res.ok) throw new Error(`HTTP ${res.status}`)
   return res.text()
 }
 
-const decode = (s: string) => s.replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1').replace(/<[^>]+>/g, ' ')
+export const decode = (s: string) => s.replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1').replace(/<[^>]+>/g, ' ')
   .replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'")
   .replace(/&#(\d+);/g, (_, n) => String.fromCharCode(Number(n))).replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim()
 
