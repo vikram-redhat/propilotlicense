@@ -73,17 +73,25 @@ function newsGet(url: string): Promise<string> {
   return p
 }
 
+// The DGCA Pariksha portal (pariksha.dgca.gov.in, "DGCA Pariksha" in Google News) is left out of
+// the digest: the twice-daily DGCA notice check already covers its notices.
+export function isPariksha(i: Pick<Item, 'url' | 'publisher'>, sourceUrl = ''): boolean {
+  return /pariksha\.dgca\.gov\.in/i.test(`${i.url} ${sourceUrl}`) || /dgca pariksha/i.test(i.publisher ?? '')
+}
+
 async function googleNews(q: string, days: number, source: string): Promise<Item[]> {
   const xml = await newsGet(newsUrl(q, days))
   const since = Date.now() - days * DAY
   return [...xml.matchAll(/<item>([\s\S]*?)<\/item>/g)].map(([, it]) => {
     const pick = (tag: string) => it.match(new RegExp(`<${tag}[^>]*>([\\s\\S]*?)</${tag}>`))?.[1] ?? ''
     const publisher = decode(pick('source')) || null
+    const sourceUrl = it.match(/<source[^>]*\burl="([^"]*)"/)?.[1] ?? ''
     let title = decode(pick('title'))
     if (publisher && title.endsWith(` - ${publisher}`)) title = title.slice(0, -(publisher.length + 3))
     const date = Date.parse(pick('pubDate'))
-    return { source, title, url: decode(pick('link')), publisher, publishedAt: isNaN(date) ? null : new Date(date).toISOString(), summary: null }
-  }).filter(i => i.title && (!i.publishedAt || Date.parse(i.publishedAt) >= since))
+    const item: Item = { source, title, url: decode(pick('link')), publisher, publishedAt: isNaN(date) ? null : new Date(date).toISOString(), summary: null }
+    return isPariksha(item, sourceUrl) ? null : item
+  }).filter((i): i is Item => !!i && !!i.title && (!i.publishedAt || Date.parse(i.publishedAt) >= since))
 }
 
 export const OFFICIAL_QUERIES = [
@@ -153,7 +161,7 @@ export async function fetchOfficial(report: SourceReport[]): Promise<Item[]> {
     ...OFFICIAL_QUERIES.map(q => run(report, `Google News: ${q}`, () => googleNews(q, 7, 'official-news'), newsUrl(q, 7))),
   ])
   // DGCA's list is short and rarely updated: keep only the last 30 days.
-  return [...dgca.filter(i => !i.publishedAt || Date.parse(i.publishedAt) > Date.now() - 30 * DAY), ...news.flat()]
+  return [...dgca.filter(i => !isPariksha(i) && (!i.publishedAt || Date.parse(i.publishedAt) > Date.now() - 30 * DAY)), ...news.flat()]
 }
 
 export async function fetchNews(report: SourceReport[]): Promise<Item[]> {
