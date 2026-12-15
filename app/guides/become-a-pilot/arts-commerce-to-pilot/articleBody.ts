@@ -83,13 +83,13 @@ export const ARTICLE_HTML = String.raw`
 
   <h2>What you can do while you finish Physics and Maths</h2>
   <ul>
-    <li><strong>Get your DGCA Class 2 medical.</strong> It's the first medical step, and there's no point spending on anything else until you know you're fit to fly.</li>
+    <li><strong>Get your DGCA Class 2 medical.</strong> It's the first step to know if you are medically fit to fly as a pilot, and there's no point spending on anything else until you know.</li>
     <li><strong>Start the CPL theory subjects.</strong> Air Regulations, Meteorology and Air Navigation are the core CPL papers. Ground study doesn't depend on your Class 12 subjects, and an early start shortens the whole journey.</li>
     <li><strong>Learn the basics of the new rules.</strong> The Air Regulations paper is moving onto the Bharatiya Vayuyan Adhiniyam and Niyam, so you'll be studying the current law from the start.</li>
   </ul>
 
   <h2>Does a science background matter once you're training?</h2>
-  <p>Less than people think. The DGCA papers use specific, repeatable calculations: wind triangles, time and fuel, pressure and temperature, and basic electrics. Students from any stream learn them through practice. What matters is working through enough questions, chapter by chapter, until the methods are automatic.</p>
+  <p>Less than people think. The DGCA papers use specific, repeated calculations: wind triangles, time and fuel, pressure and temperature, and basic electrics. Students from any stream learn them through practice. What matters is working through enough questions, chapter by chapter, until the methods are automatic and easy to follow. This idea has also been kept in mind while designing our website, <a href="/">propilotlicence.com</a>.</p>
 
   <h2>Frequently asked questions</h2>
 

@@ -51,7 +51,7 @@ export const GUIDE_SERIES: GuideSeries[] = [
             'Yes, but a CPL still needs Class 12 Physics and Maths under the rules in force since 1 January 2027. What the law says, and the NIOS route step by step.')
         },
         publishedAt: '2026-12-13',
-        get updatedAt() { return niyamSwitch('2026-12-13', NIYAM_IN_FORCE_DATE) },
+        get updatedAt() { return niyamSwitch('2026-12-15', NIYAM_IN_FORCE_DATE) },
         excerpt:
           'Arts and commerce students can become commercial pilots in India, but the CPL still needs Class 12 Physics and Maths. Written from the Bharatiya Vayuyan Niyam, 2026: what the rule says, where the 2025 proposal stands, and the NIOS route.',
         reviewedBy: 'ProPilotLicence Captain Panel',
@@ -128,7 +128,7 @@ export const GUIDE_SERIES: GuideSeries[] = [
             'The Bharatiya Vayuyan Niyam 2026 replaced the Aircraft Rules 1937 on 1 January 2027. Key rules, CPL requirements and what it means for the DGCA exam.')
         },
         publishedAt: '2026-11-11',
-        get updatedAt() { return niyamSwitch('2026-12-13', NIYAM_IN_FORCE_DATE) },
+        get updatedAt() { return niyamSwitch('2026-12-15', NIYAM_IN_FORCE_DATE) },
         get excerpt() {
           return niyamSwitch(
             "India's new aviation rules replace the Aircraft Rules, 1937 from 1 January 2027. Written from the notified text: what changes for pilots, CPL requirements, and what it means for the DGCA Air Regulations exam.",
