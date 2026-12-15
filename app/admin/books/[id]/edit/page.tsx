@@ -61,8 +61,8 @@ export default function EditBookPage({ params }: { params: Promise<{ id: string 
         setPdfProcessedAt(data.pdf_processed_at || null)
         setPdfProcessingError(data.pdf_processing_error || null)
         setPdfPageCount(data.pdf_page_count || null)
-        const { count } = await supabase.from('pdf_chunks').select('*', { count: 'exact', head: true }).eq('book_id', id)
-        setChunkCount(count ?? 0)
+        const chunks = await fetch(`/api/admin/pdf-chunks?bookId=${encodeURIComponent(id)}`).then(r => r.ok ? r.json() : null).catch(() => null)
+        setChunkCount(chunks?.count ?? 0)
       }
       setLoading(false)
     }
@@ -168,7 +168,7 @@ export default function EditBookPage({ params }: { params: Promise<{ id: string 
     setPdfProcessingError(null)
     setPdfPageCount(null)
     setChunkCount(0)
-    await supabase.from('pdf_chunks').delete().eq('book_id', id)
+    await fetch(`/api/admin/pdf-chunks?bookId=${encodeURIComponent(id)}`, { method: 'DELETE' })
     await supabase.from('source_books').update({ pdf_processed: false, pdf_processed_at: null, pdf_processing_error: null, pdf_page_count: null }).eq('id', id)
     setUploading(false)
   }
@@ -177,7 +177,7 @@ export default function EditBookPage({ params }: { params: Promise<{ id: string 
     if (!pdfStoragePath) return
     if (!confirm('Remove the PDF from this book?')) return
     await supabase.storage.from('reference-documents').remove([pdfStoragePath])
-    await supabase.from('pdf_chunks').delete().eq('book_id', id)
+    await fetch(`/api/admin/pdf-chunks?bookId=${encodeURIComponent(id)}`, { method: 'DELETE' })
     await supabase.from('source_books').update({
       pdf_storage_path: null, pdf_filename: null, pdf_uploaded_at: null,
       pdf_page_count: null, pdf_processed: false, pdf_processed_at: null, pdf_processing_error: null,
