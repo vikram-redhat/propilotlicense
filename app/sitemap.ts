@@ -24,8 +24,8 @@ const STATIC_PAGE_UPDATED = {
   humanPerformance: '2026-11-16', // /subjects/human-performance; its lastmod also follows the RK Bali book's questions
   terms: '2026-06-29',
   dgcaUpdates: '2026-11-19', // /dgca-updates; its lastmod also follows the last notice check
-  noticeBoard: '2026-12-13',
-  questions: '2026-12-14', // /questions and the sample-question pages // /dgca-pariksha-notice-board; also follows the last notice check
+  noticeBoard: '2026-12-13', // /dgca-pariksha-notice-board; also follows the last notice check
+  questions: '2026-12-16', // /questions and the sample-question pages (all six live 16 Dec 2026)
 }
 
 // Refresh hourly so new and reviewed questions and chapter changes reach the subject and
