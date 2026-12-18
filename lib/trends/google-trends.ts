@@ -39,8 +39,15 @@ const TOPIC = /\bdgca\b|\bpilots?\b|\bcpl\b|flying (school|training)|aviation ex
 const AIRLINE_WITH = /\brules?\b|\bstrikes?\b|licen[cs]e/i
 const CRASH = /\b(crash(es|ed)?|accidents?|mishap)\b/i
 const RULE = /\brules?\b|regulation|\bnorms?\b|amend|\bcar\b|civil aviation requirement|vayuyan|adhiniyam|niyam|guideline|directive/i
-// Urgent: a DGCA or rule item, emailed the same day.
-const URGENT = /\bdgca\b|vayuyan|adhiniyam|niyam|\brules?\b|regulation|\bnorms?\b|\bcar\b|civil aviation requirement/i
+// Urgent (emailed the same day): about pilots and their training, not just any DGCA story.
+// Pilots, pilot licences, CPL/ATPL, DGCA exams, flying training, pilot eligibility, or the
+// Bharatiya Vayuyan Adhiniyam/Niyam. A bare "DGCA" isn't enough: on 18 Dec 2026 a Kannada
+// search about Bengaluru's second airport was emailed because one headline said DGCA.
+const URGENT = /\bpilots?\b|\bcpl\b|\batpl\b|\bdgca\b[^\n]{0,40}\b(exams?|pariksha)\b|\b(exams?|pariksha)\b[^\n]{0,40}\bdgca\b|(flying|flight) (school|training|academy)|vayuyan|पायलट|वायुयान/i
+// Airport construction, siting and infrastructure stories are never urgent (they can still be
+// in Monday's digest). Checked against headlines and article URLs, whose slugs are usually
+// English even when the headline isn't; includes "airport" in Hindi and Kannada.
+const INFRA = /\b(second|new|greenfield|proposed|international) airport\b|airport[\s-](site|siting|locations?|construction|project|land|expansion|terminal|infrastructure)|second-airport|\brunways?\b|\bterminal[\s-]?\d|land acquisition|infrastructure|हवाई अड्डा|ವಿಮಾನ ನಿಲ್ದಾಣ/i
 
 const text = (t: Trend) => [t.title, ...t.news.map(n => n.title)].join(' \n ')
 export function matchTrend(t: Trend): boolean {
@@ -48,7 +55,7 @@ export function matchTrend(t: Trend): boolean {
   if (!(TOPIC.test(s) || (AIRLINE.test(s) && AIRLINE_WITH.test(s)))) return false
   return !CRASH.test(s) || RULE.test(s)
 }
-export const isUrgentTrend = (t: Trend) => URGENT.test(text(t))
+export const isUrgentTrend = (t: Trend) => URGENT.test(text(t)) && !INFRA.test([text(t), ...t.news.map(n => n.url)].join(' \n '))
 
 // One row per search per month: the same search trending again next month is new.
 export const trendFp = (t: Trend) => `trends:${(t.publishedAt ?? new Date().toISOString()).slice(0, 7)}:${crypto.createHash('sha1').update(t.title.toLowerCase().trim()).digest('hex').slice(0, 20)}`
