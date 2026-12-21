@@ -90,7 +90,7 @@ export const GROUPS = [
   'Admit cards',
   'Results (pilot board)', // listed at the top of the email instead (published or not)
   'AME results (ignored, not published)',
-  'FATA, FDEG and SFE results (ignored, not published)',
+  'FATA, FDEG, SFE and RTR-only results (ignored, not published)',
   'Calendars',
   'Other',
 ] as const
@@ -99,7 +99,7 @@ export type Group = (typeof GROUPS)[number]
 export function groupOf(n: Notice): Group {
   const t = n.title
   if (/calendar/i.test(t)) return 'Calendars'
-  if (isOtherExamResult(n)) return 'FATA, FDEG and SFE results (ignored, not published)'
+  if (isOtherExamResult(n)) return 'FATA, FDEG, SFE and RTR-only results (ignored, not published)'
   if (n.board === 'pilot' && /result/i.test(t)) return 'Results (pilot board)'
   if (n.board === 'ame' && /result/i.test(t)) return 'AME results (ignored, not published)'
   if (/venue/i.test(t)) return 'Venue lists'
@@ -113,12 +113,16 @@ export function groupOf(n: Notice): Group {
 // the email lists them as ignored. FDEG results name a regular session ("FDEG RESULTS
 // REGULAR SESSION 04 OF 2026"), so without this they'd be published as that pilot session's
 // result, as happened on 21 Dec 2026.
+// RTR (radio telephony) counts only when the title doesn't also name the pilot exams: "FC and
+// RTR (Restricted) Result for OLODE 08" is a pilot result; "RTR (Restricted) Result Session
+// 04" isn't.
 export const OTHER_EXAM = /\b(FATA|FDEG|SFE)\b|flight dispatch/i
+export const RTR_ONLY = (title: string) => /\bRTR\b/i.test(title) && !/\bFC\b|flight crew|\bpilots?\b/i.test(title)
 export function isOtherExamResult(n: Pick<Notice, 'title'>): boolean {
-  return /result/i.test(n.title) && OTHER_EXAM.test(n.title)
+  return /result/i.test(n.title) && (OTHER_EXAM.test(n.title) || RTR_ONLY(n.title))
 }
 
-// A result notice on the Pilot board ("Result" in the title), other than FATA, FDEG or SFE. The check
+// A result notice on the Pilot board ("Result" in the title), other than FATA, FDEG, SFE or RTR-only. The check
 // publishes it unless notPublishedReason says why not. AME-board notices are never published.
 export function isPilotBoardResult(n: Notice): boolean {
   return n.board === 'pilot' && /result/i.test(n.title) && !isOtherExamResult(n)

@@ -3,6 +3,7 @@ import { revalidatePath } from 'next/cache'
 import { createServiceClient } from '@/lib/supabase'
 import { DGCA_EXAMS, todayInIndia, type ResultNotice, type SessionType } from '@/lib/dgca-exams'
 import { EXAM_DATES_PATH, EXAM_RESULTS_PATH, UPDATES_PATH } from '@/lib/dgca-updates'
+import { OTHER_EXAM, RTR_ONLY } from '@/lib/dgca-notices'
 
 // DGCA result notices, from the dgca_results table (scripts/migrate_dgca_results.sql), and
 // the date of the last successful notice check, from dgca_notice_snapshots. Server only (the
@@ -63,10 +64,11 @@ const ID_PREFIX: Record<SessionType, string> = { olode: 'olod', regular: 'reg', 
 // (checked first: their sessions are also called "Regular Session 10"), OLODE/OLOD or
 // Regular; then the session number and year, "07 of 2026" or "07/2026", with or without the
 // word "Session". Without a year ("Session 08"), the most recent session of that type and
-// number that has started. Anything else (FATA, FDEG, SFE, RTR) matches nothing, even when
-// it names a session ("FDEG RESULTS REGULAR SESSION 04 OF 2026").
+// number that has started. FATA, FDEG, SFE and RTR-only results match nothing, even when
+// they name a session ("FDEG RESULTS REGULAR SESSION 04 OF 2026"); RTR alongside FC, Flight
+// Crew or Pilot ("FC and RTR (Restricted) Result for OLODE 08") is a pilot result.
 export function matchResultSession(title: string, today = todayInIndia()): string | null {
-  if (/\b(FATA|FDEG|SFE|RTR)\b|flight dispatch/i.test(title)) return null
+  if (OTHER_EXAM.test(title) || RTR_ONLY(title)) return null
   const type: SessionType | null = /\bA?FIR\b/i.test(title) ? 'fir_afir'
     : /\bOLODE?\b/i.test(title) ? 'olode'
     : /\bregular\b/i.test(title) ? 'regular'
