@@ -171,7 +171,7 @@ export const GUIDE_SERIES: GuideSeries[] = [
         metaDescription:
           'Next DGCA pilot exam dates, Pariksha portal windows, regular vs on-demand (OLODE) sessions, exam centres and how to apply. Checked against DGCA twice a day.',
         publishedAt: '2026-11-19',
-        updatedAt: '2026-12-13',
+        updatedAt: '2026-12-21',
         excerpt:
           'When the next DGCA pilot exams are, when the Pariksha portal opens and closes, where the centres are, and regular versus on-demand sessions.',
         reviewedBy: 'ProPilotLicence Captain Panel',
