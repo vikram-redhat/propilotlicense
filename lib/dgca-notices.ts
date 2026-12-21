@@ -90,7 +90,7 @@ export const GROUPS = [
   'Admit cards',
   'Results (pilot board)', // listed at the top of the email instead (published or not)
   'AME results (ignored, not published)',
-  'FATA results (ignored, not published)',
+  'FATA, FDEG and SFE results (ignored, not published)',
   'Calendars',
   'Other',
 ] as const
@@ -99,7 +99,7 @@ export type Group = (typeof GROUPS)[number]
 export function groupOf(n: Notice): Group {
   const t = n.title
   if (/calendar/i.test(t)) return 'Calendars'
-  if (isFataResult(n)) return 'FATA results (ignored, not published)'
+  if (isOtherExamResult(n)) return 'FATA, FDEG and SFE results (ignored, not published)'
   if (n.board === 'pilot' && /result/i.test(t)) return 'Results (pilot board)'
   if (n.board === 'ame' && /result/i.test(t)) return 'AME results (ignored, not published)'
   if (/venue/i.test(t)) return 'Venue lists'
@@ -108,16 +108,20 @@ export function groupOf(n: Notice): Group {
   return 'Other'
 }
 
-// FATA (foreign licence conversion) results: on the Pilot board, but not a CPL/ATPL session,
-// so never published or saved; the email lists them with the AME results.
-function isFataResult(n: Notice): boolean {
-  return /result/i.test(n.title) && /\bFATA\b/i.test(n.title)
+// Results on the Pilot board that aren't CPL/ATPL sessions: FATA (foreign licence
+// conversion), FDEG (flight dispatcher) and SFE. Never published or saved to dgca_results;
+// the email lists them as ignored. FDEG results name a regular session ("FDEG RESULTS
+// REGULAR SESSION 04 OF 2026"), so without this they'd be published as that pilot session's
+// result, as happened on 21 Dec 2026.
+export const OTHER_EXAM = /\b(FATA|FDEG|SFE)\b|flight dispatch/i
+export function isOtherExamResult(n: Pick<Notice, 'title'>): boolean {
+  return /result/i.test(n.title) && OTHER_EXAM.test(n.title)
 }
 
-// A result notice on the Pilot board ("Result" in the title), other than FATA. The check
+// A result notice on the Pilot board ("Result" in the title), other than FATA, FDEG or SFE. The check
 // publishes it unless notPublishedReason says why not. AME-board notices are never published.
 export function isPilotBoardResult(n: Notice): boolean {
-  return n.board === 'pilot' && /result/i.test(n.title) && !isFataResult(n)
+  return n.board === 'pilot' && /result/i.test(n.title) && !isOtherExamResult(n)
 }
 
 // Why a Pilot-board result notice isn't published automatically, or null if it can be (then
