@@ -131,7 +131,8 @@ export async function GET(req: Request) {
 
   const latestPublished = Math.max(...DGCA_EXAMS.calendars.filter(c => c.status === 'published').map(c => c.year))
   const extra = portalAndCalendarSections(portal, calendars)
-  // Weekly, on Monday's first (13:00 IST) scheduled run: how the sample-question sets stand.
+  // Weekly, on Monday's first (13:00 IST) scheduled run: any sample-question set that has
+  // dropped below 20 reviewed questions (nothing when all six are fine).
   const ist = new Date(Date.now() + 5.5 * 3600 * 1000)
   const weekly = (trigger === 'cron' && ist.getUTCDay() === 1 && ist.getUTCHours() < 16) || params.get('weekly') === '1'
   const sampleLine = weekly ? await sampleSetsStatusLine().catch(e => `Sample sets: couldn't be read (${e instanceof Error ? e.message : e}).`) : null

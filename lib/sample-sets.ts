@@ -94,14 +94,17 @@ export async function sampleSet(slug: string): Promise<SampleSet | null> {
   return { subject, ...set }
 }
 
-// "Sample sets: Air Regulations live; Meteorology 12/20 reviewed; …" (the weekly line in the
-// DGCA check email).
-export async function sampleSetsStatusLine(): Promise<string> {
+// The weekly line in the DGCA check email, only when something needs attention: a set with
+// fewer than 20 reviewed questions (e.g. one was deactivated), as "Sample sets below 20
+// reviewed: Meteorology 19/20." All six went live on 16 Dec 2026, so otherwise it's null and
+// the email says nothing about sample sets.
+export async function sampleSetsStatusLine(): Promise<string | null> {
   const sets = await sampleSets()
-  return 'Sample sets: ' + SAMPLE_SUBJECTS.map(s => {
-    const x = sets[s.slug]
-    return x?.live ? `${s.name} live` : `${s.name} ${Math.min(x?.reviewed ?? 0, SAMPLE_SIZE)}/${SAMPLE_SIZE} reviewed`
-  }).join('; ') + '.'
+  // sampleSets() returns {} when the database can't be read: say so, not "0/20" for every set.
+  if (!Object.keys(sets).length) return "Sample sets: couldn't be read this week."
+  const short = SAMPLE_SUBJECTS.filter(s => !sets[s.slug]?.live)
+  if (!short.length) return null
+  return 'Sample sets below 20 reviewed: ' + short.map(s => `${s.name} ${sets[s.slug]?.questions.length ?? 0}/${SAMPLE_SIZE}`).join('; ') + '. Add or review a replacement question so the page stays live.'
 }
 
 // After reviews: refresh the sets and every page that shows or links them. Run by the DGCA
