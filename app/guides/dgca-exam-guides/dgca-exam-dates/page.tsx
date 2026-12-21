@@ -82,7 +82,7 @@ ${[...byCity].sort(([a], [b]) => a.localeCompare(b)).map(([city, centres]) => ` 
     : ''} We check DGCA's notice board twice a day and will add the ${nextYear} dates here the day they're published.`
   const calendarNextYear = next
     ? `  <h2>DGCA exam calendar ${next.year}</h2>\n${calendarRegion(next.year, next.url, today)}`
-    : `  <h2>DGCA exam dates ${nextYear}</h2>\n  <p>${e(notYet)}</p>`
+    : `  <h2>DGCA exam dates ${nextYear} (January ${nextYear} attempt)</h2>\n  <p>${e(notYet)}</p>`
   // Once next year's calendar is published: how it opens and the first regular session.
   const nextSessions = next ? sessionsInYear(next.year) : []
   const firstNext = (type: ExamSession['type']) => nextSessions.find(x => x.type === type)
@@ -92,7 +92,7 @@ ${[...byCity].sort(([a], [b]) => a.localeCompare(b)).map(([city, centres]) => ` 
     ? `DGCA has published it. ${nextYear} has ${nextSessions.filter(x => x.type === 'regular').length} regular sessions, ${nextSessions.filter(x => x.type === 'olode').length} on-demand sessions and ${nextSessions.filter(x => x.type === 'fir_afir').length} FIR/AFIR oral sessions. The first are ${openers.map(x => `${x.name.replace(` of ${nextYear}`, '')} (${dayMonthRange(x.examStart, x.examEnd)})`).join(', ')}. See the ${nextYear} calendar above for every session.`
     : "DGCA hasn't published it yet. It usually appears around the turn of the year, and we'll add it to this page as soon as it's out.")}</p>`
   const january = next ? sessionsInYear(next.year).filter(x => x.examStart.slice(5, 7) === '01') : []
-  const januaryFaq = `  <p class="faq-q">When are the DGCA exams in January ${nextYear}?</p>
+  const januaryFaq = `  <p class="faq-q">When is the DGCA January ${nextYear} attempt?</p>
   <p>${e(next
     ? (january.length ? `${january.map(x => `${x.name}: ${formatRangeLong(x.examStart, x.examEnd)}`).join('; ')}. See the ${next.year} calendar above for every session.` : `DGCA's ${next.year} calendar has no sessions in January. See the calendar above for the first sessions of the year.`)
     : notYet)}</p>`
@@ -109,6 +109,8 @@ ${[...byCity].sort(([a], [b]) => a.localeCompare(b)).map(([city, centres]) => ` 
     olodeNext
       ? `The next is ${olodeNext.name}, from ${formatRangeLong(olodeNext.examStart, olodeNext.examEnd)}.`
       : "DGCA hasn't published the next on-demand dates yet. OLODE sessions run eight times a year; we'll list them here as soon as they're out.",
+    // Goes away once next year's calendar is approved.
+    next ? '' : `The ${nextYear} on-demand dates will be listed here once DGCA publishes them.`,
   ].filter(Boolean).join(' '))}</p>`
 
   // The first FAQ answer names the next regular session. The FAQ schema is built from this

@@ -96,6 +96,9 @@ export const ARTICLE_HTML = String.raw`
   <p class="faq-q">Can a commerce student become a pilot in India?</p>
   <p>Yes. For a Commercial Pilot Licence you need Class 12 with Physics and Mathematics, which commerce students usually get by passing both subjects through NIOS. The Bharatiya Vayuyan Niyam, 2026 keeps this requirement from 1 January 2027.</p>
 
+  <p class="faq-q">Can an arts student become a pilot in India?</p>
+  <p>Yes. Like commerce students, arts students need Class 12 Physics and Mathematics for a CPL, usually by passing both through NIOS. The rest of the route (DGCA medical, ground subjects and flying training) is the same for every stream.</p>
+
   <p class="faq-q">Has DGCA removed Physics and Maths for pilots?</p>
   <p>No. DGCA recommended dropping it in 2025, but the notified Bharatiya Vayuyan Niyam, 2026 still requires Class 12 with Physics and Mathematics for the CPL and ATPL (First Schedule, Section A). A change would need an amendment published in the Gazette of India.</p>
 

@@ -51,7 +51,7 @@ export const GUIDE_SERIES: GuideSeries[] = [
             'Yes, but a CPL still needs Class 12 Physics and Maths under the rules in force since 1 January 2027. What the law says, and the NIOS route step by step.')
         },
         publishedAt: '2026-12-13',
-        get updatedAt() { return niyamSwitch('2026-12-15', NIYAM_IN_FORCE_DATE) },
+        get updatedAt() { return niyamSwitch('2026-12-21', NIYAM_IN_FORCE_DATE) },
         excerpt:
           'Arts and commerce students can become commercial pilots in India, but the CPL still needs Class 12 Physics and Maths. Written from the Bharatiya Vayuyan Niyam, 2026: what the rule says, where the 2025 proposal stands, and the NIOS route.',
         reviewedBy: 'ProPilotLicence Captain Panel',
