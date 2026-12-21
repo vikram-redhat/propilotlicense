@@ -108,7 +108,8 @@ ${[...byCity].sort(([a], [b]) => a.localeCompare(b)).map(([city, centres]) => ` 
     olodePast.length ? `In ${olodePastYear}, DGCA ran ${olodePast.length} on-demand (OLODE) sessions: ${olodePast.map(x => `${x.name.replace(` of ${olodePastYear}`, '')} (${dayMonthRange(x.examStart, x.examEnd)})`).join(', ')}.` : '',
     olodeNext
       ? `The next is ${olodeNext.name}, from ${formatRangeLong(olodeNext.examStart, olodeNext.examEnd)}.`
-      : "DGCA hasn't published the next on-demand dates yet. OLODE sessions run eight times a year; we'll list them here as soon as they're out.",
+      // Until next year's calendar is approved, the next-year line says it instead.
+      : next ? "DGCA hasn't published the next on-demand dates yet. OLODE sessions run eight times a year; we'll list them here as soon as they're out." : '',
     // Goes away once next year's calendar is approved.
     next ? '' : `The ${nextYear} on-demand dates will be listed here once DGCA publishes them.`,
   ].filter(Boolean).join(' '))}</p>`
