@@ -17,11 +17,12 @@ export const CHAPTER_4: ChapterPageContent = {
   updatedAt: '2026-12-26',
   reviewedBy: 'ProPilotLicence Captain Panel',
 
-  // Fixed sample questions (chosen 26 Dec 2026), each checked against this page. Includes a
-  // density altitude numerical, recomputed with the page's method: ISA at 2,000 ft = 11°C,
-  // ISA +19, 2,000 + 19 × 120 = 4,280 ft, nearest option 4,000 ft. Fixed so the page is stable.
+  // Fixed sample questions (chosen 26 Dec 2026), each checked against this page. The density
+  // altitude numerical (363f5c7e) was written from worked example 4, because no question in the
+  // bank matched the page's method within 50 ft; it was added inactive and flagged for review,
+  // and shows on the page once it's activated. Fixed so the page is stable.
   sampleQuestionIds: [
-    '2b196f5e-2560-4527-bd97-9e42c1e53905', // density altitude at 2,000 ft and +30°C: about 4,000 ft (A)
+    '363f5c7e-2e0f-4c4e-a844-82eb55969600', // PA 4,000 ft, DA 7,000 ft: ISA +25, OAT 7 + 25 = 32°C (C)
     '85f2d818-af4b-4572-bb62-ce73a1ce9f90', // warmer than ISA: density decreases (C); reviewed 16 Dec
     'f2a054aa-73f7-4ba6-a8aa-613b136b2b0b', // moist air is less dense than dry air (C)
   ],
