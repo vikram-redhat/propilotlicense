@@ -7,6 +7,7 @@ import { buildMetadata } from '@/lib/metadata'
 import { Breadcrumb } from '@/components/guides/ArticleKit'
 import A320SeriesNav from '@/components/guides/A320SeriesNav'
 import A320InlineCta from '@/components/guides/A320InlineCta'
+import { a320PracticeHref } from '@/lib/a320-series'
 import { ARTICLE_HEAD, ARTICLE_BODY, ARTICLE_BODY_2 } from './articleBody'
 import styles from './styles.module.css'
 import { getPost } from '@/lib/guides'
@@ -23,6 +24,7 @@ export const metadata = buildMetadata({
 
 export default async function A320HydraulicSystemPage() {
   const [{ isLoggedIn, name }, totals] = await Promise.all([getHeaderAuthState(), questionTotalsOrFallback()])
+  const practiceHref = a320PracticeHref(isLoggedIn)
   return (
     <div style={{ minHeight: '100vh', background: 'var(--clr-surface)', color: 'var(--clr-text)' }}>
       <ArticleSchema
@@ -41,10 +43,10 @@ export default async function A320HydraulicSystemPage() {
       <main className={styles.wrap} style={{ paddingTop: 8 }}>
         <div dangerouslySetInnerHTML={{ __html: ARTICLE_HEAD }} />
         <A320SeriesNav currentSlug="a320-hydraulic-system" />
-        <A320InlineCta />
+        <A320InlineCta href={practiceHref} />
         <div dangerouslySetInnerHTML={{ __html: ARTICLE_BODY }} />
-        <A320InlineCta />
-        <div dangerouslySetInnerHTML={{ __html: ARTICLE_BODY_2.replace('{{TOTAL_QUESTIONS}}', roundedTotal(totals.all)) }} />
+        <A320InlineCta href={practiceHref} />
+        <div dangerouslySetInnerHTML={{ __html: ARTICLE_BODY_2.replace('{{TOTAL_QUESTIONS}}', roundedTotal(totals.all)).replace('{{PRACTICE_HREF}}', practiceHref) }} />
       </main>
 
       <SiteFooter />

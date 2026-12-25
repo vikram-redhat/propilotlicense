@@ -8,7 +8,7 @@ import { buildMetadata } from '@/lib/metadata'
 import { Breadcrumb } from '@/components/guides/ArticleKit'
 import A320SeriesNav from '@/components/guides/A320SeriesNav'
 import A320InlineCta from '@/components/guides/A320InlineCta'
-import { A320_PROCEDURES_SERIES } from '@/lib/a320-series'
+import { A320_PROCEDURES_SERIES, a320PracticeHref } from '@/lib/a320-series'
 import { ARTICLE_HEAD, ARTICLE_BODY, ARTICLE_BODY_2 } from './articleBody'
 import styles from './styles.module.css'
 import { getPost } from '@/lib/guides'
@@ -25,6 +25,7 @@ export const metadata = buildMetadata({
 
 export default async function A320EcamHandlingPage() {
   const [{ isLoggedIn, name }, totals] = await Promise.all([getHeaderAuthState(), questionTotalsOrFallback()])
+  const practiceHref = a320PracticeHref(isLoggedIn)
   return (
     <div style={{ minHeight: '100vh', background: 'var(--clr-surface)', color: 'var(--clr-text)' }}>
       <ArticleSchema
@@ -45,10 +46,10 @@ export default async function A320EcamHandlingPage() {
         <A320SeriesNav currentSlug="a320-ecam-handling" series={A320_PROCEDURES_SERIES}>
           Related: the <Link href="/guides/dgca-exam-guides/a320-hydraulic-system" style={{ color: 'var(--clr-primary)', textDecoration: 'none' }}>A320 Systems Series</Link> covers the systems whose failures generate the ECAM warnings discussed here.
         </A320SeriesNav>
-        <A320InlineCta />
+        <A320InlineCta href={practiceHref} />
         <div dangerouslySetInnerHTML={{ __html: ARTICLE_BODY }} />
-        <A320InlineCta />
-        <div dangerouslySetInnerHTML={{ __html: ARTICLE_BODY_2.replace('{{TOTAL_QUESTIONS}}', roundedTotal(totals.all)) }} />
+        <A320InlineCta href={practiceHref} />
+        <div dangerouslySetInnerHTML={{ __html: ARTICLE_BODY_2.replace('{{TOTAL_QUESTIONS}}', roundedTotal(totals.all)).replace('{{PRACTICE_HREF}}', practiceHref) }} />
       </main>
 
       <SiteFooter />

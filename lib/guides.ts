@@ -215,7 +215,7 @@ export const GUIDE_SERIES: GuideSeries[] = [
     ],
   },
   {
-    // A320 Systems Series (lib/a320-series.ts lists the upcoming ones). The articles
+    // A320 Systems Series (lib/a320-series.ts has the in-article nav list). The articles
     // keep their original URLs under /guides/dgca-exam-guides/.
     slug: 'a320-systems',
     articleBase: 'dgca-exam-guides',
@@ -264,8 +264,8 @@ export const GUIDE_SERIES: GuideSeries[] = [
     ],
   },
   {
-    // Upcoming (unpublished) articles are listed from A320_PROCEDURES_SERIES in
-    // lib/a320-series.ts — add a post here AND its slug there when one publishes.
+    // Add a post here AND to A320_PROCEDURES_SERIES in lib/a320-series.ts (the in-article
+    // nav) when one publishes.
     slug: 'a320-procedures',
     navLabel: 'A320 Operations and Procedures',
     title: 'A320 Operations and Procedures',

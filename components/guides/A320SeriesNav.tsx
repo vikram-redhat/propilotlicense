@@ -3,8 +3,8 @@ import type { ReactNode } from 'react'
 import { A320_SYSTEMS_SERIES, type A320Series } from '@/lib/a320-series'
 
 // Shared in-article nav for the A320 article series, rendered from the lists in
-// lib/a320-series.ts. Published siblings link; the current article is bold and
-// unlinked; unpublished entries are italic "coming soon". `children` renders as
+// lib/a320-series.ts, numbered by position. Siblings link; the current article is bold
+// and unlinked. `children` renders as
 // a cross-reference footer under the list. Inline styles use site palette tokens
 // and defensively reset list spacing so it renders identically whether or not it
 // sits inside an article's scoped CSS module.
@@ -19,22 +19,20 @@ export default function A320SeriesNav({ currentSlug, series = A320_SYSTEMS_SERIE
         {series.label}
       </div>
       <ol style={{ listStyle: 'none', display: 'flex', flexDirection: 'column', gap: 6, padding: 0, margin: 0 }}>
-        {series.items.map((item) => {
+        {series.items.map((item, i) => {
           const isCurrent = item.slug === currentSlug
-          const upcoming = !item.slug
-          const text = `${item.n}. ${item.label}`
+          const text = `${i + 1}. ${item.label}`
           return (
             <li
-              key={item.n}
+              key={item.slug}
               style={{
                 margin: 0,
                 fontSize: 14,
                 color: isCurrent ? 'var(--clr-text)' : 'var(--clr-text-med)',
                 fontWeight: isCurrent ? 600 : 400,
-                fontStyle: upcoming ? 'italic' : 'normal',
               }}
             >
-              {item.slug && !isCurrent
+              {!isCurrent
                 ? <Link href={`/guides/${series.guideSeries}/${item.slug}`} style={{ color: 'var(--clr-primary)', textDecoration: 'none' }}>{text}</Link>
                 : text}
             </li>

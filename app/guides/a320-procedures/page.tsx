@@ -1,7 +1,6 @@
 import Link from 'next/link'
 import { buildMetadata } from '@/lib/metadata'
 import { getSeries } from '@/lib/guides'
-import { A320_PROCEDURES_SERIES } from '@/lib/a320-series'
 import { SeriesHubPage } from '@/components/guides/SeriesHubPage'
 
 export const metadata = buildMetadata({
@@ -12,9 +11,8 @@ export const metadata = buildMetadata({
 })
 
 export default function A320ProceduresHubPage() {
-  const upcoming = A320_PROCEDURES_SERIES.items.filter(item => !item.slug).map(item => item.label)
   return (
-    <SeriesHubPage series={getSeries('a320-procedures')!} upcoming={upcoming}>
+    <SeriesHubPage series={getSeries('a320-procedures')!} showTotal={false}>
       Looking for how the systems themselves work? The A320 Systems Series — hydraulics, flight controls,
       autoflight and more — lives in{' '}
       <Link href="/guides/a320-systems" style={{ color: 'var(--clr-primary)', textDecoration: 'none', fontWeight: 600 }}>A320 Systems</Link>.

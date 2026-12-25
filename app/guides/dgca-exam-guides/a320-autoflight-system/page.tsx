@@ -9,6 +9,7 @@ import { buildMetadata } from '@/lib/metadata'
 import { Section, SubSection, Prose, Callout, DataTable, CtaBlock } from '@/components/guides/ArticleKit'
 import A320SeriesNav from '@/components/guides/A320SeriesNav'
 import A320InlineCta from '@/components/guides/A320InlineCta'
+import { a320PracticeHref } from '@/lib/a320-series'
 import { getPost } from '@/lib/guides'
 
 // Dates come from the guide registry, so the Article schema and the sitemap agree.
@@ -23,6 +24,7 @@ export const metadata = buildMetadata({
 
 export default async function A320AutoflightPost() {
   const [{ isLoggedIn, name }, totals] = await Promise.all([getHeaderAuthState(), questionTotalsOrFallback()])
+  const practiceHref = a320PracticeHref(isLoggedIn)
   return (
     <div style={{ minHeight: '100vh', background: 'var(--clr-surface)', color: 'var(--clr-text)' }}>
       <ArticleSchema
@@ -72,7 +74,7 @@ export default async function A320AutoflightPost() {
           </p>
         </Prose>
 
-        <A320InlineCta />
+        <A320InlineCta href={practiceHref} />
 
         <Section title="System architecture — the four components" first>
           <DiagramBlock label="Diagram 1 — Autoflight system architecture" caption="The FCU is the pilot's interface. AP, FD, and ATHR are the execution layer. The FMA is the readback — it confirms what the system is actually doing.">
@@ -117,7 +119,7 @@ export default async function A320AutoflightPost() {
           </Callout>
         </Section>
 
-        <A320InlineCta />
+        <A320InlineCta href={practiceHref} />
 
         <Section title="Vertical modes — the most examined area">
           <DiagramBlock label="Diagram 2 — Vertical mode logic: managed vs selected, and key transitions" caption="Managed modes (green) follow the FMS profile. Selected modes (amber) track a pilot-assigned value. The FCU knob action — push for managed, pull for selected — drives the transition.">
@@ -203,7 +205,7 @@ export default async function A320AutoflightPost() {
         <CtaBlock
           title="Practise A320 questions"
           body={`ProPilotLicence has ${roundedTotal(totals.all)} DGCA ATPL and CPL practice questions — including a full A320 question bank covering every ATA chapter, with explanations and source citations. Free to start.`}
-          href="/login?next=/atpl"
+          href={practiceHref}
           label="Practise A320 questions →"
         />
       </main>
