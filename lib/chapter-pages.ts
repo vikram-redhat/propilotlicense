@@ -4,6 +4,9 @@
 // add content/chapters/<book>/<n>.ts and list it below.
 import { CHAPTER_1 } from '@/content/chapters/ic-joshi-aviation-meteorology/1'
 import { CHAPTER_2 } from '@/content/chapters/ic-joshi-aviation-meteorology/2'
+import { CHAPTER_3 } from '@/content/chapters/ic-joshi-aviation-meteorology/3'
+import { CHAPTER_4 } from '@/content/chapters/ic-joshi-aviation-meteorology/4'
+import { CHAPTER_5 } from '@/content/chapters/ic-joshi-aviation-meteorology/5'
 import { CHAPTER_6 } from '@/content/chapters/ic-joshi-aviation-meteorology/6'
 import { CHAPTER_7 } from '@/content/chapters/ic-joshi-aviation-meteorology/7'
 import { CHAPTER_13 } from '@/content/chapters/ic-joshi-aviation-meteorology/13'
@@ -26,7 +29,7 @@ export interface ChapterPageContent {
 }
 
 const PAGES: Record<string, ChapterPageContent[]> = {
-  'ic-joshi-aviation-meteorology': [CHAPTER_1, CHAPTER_2, CHAPTER_6, CHAPTER_7, CHAPTER_13],
+  'ic-joshi-aviation-meteorology': [CHAPTER_1, CHAPTER_2, CHAPTER_3, CHAPTER_4, CHAPTER_5, CHAPTER_6, CHAPTER_7, CHAPTER_13],
 }
 
 export function chapterPagesForBook(bookSlug: string): ChapterPageContent[] {
@@ -40,6 +43,11 @@ export function getChapterPage(bookSlug: string, chapterSlug: string): ChapterPa
 export function chapterPageHref(bookSlug: string, chapterNumber: number): string | null {
   const page = chapterPagesForBook(bookSlug).find(p => p.chapterNumber === chapterNumber)
   return page ? `/books/${bookSlug}/${page.slug}` : null
+}
+
+// A page's chapter name, from its H1 ("Temperature: IC Joshi Chapter 3, …" -> "Temperature").
+export function chapterPageName(page: ChapterPageContent): string {
+  return page.head.match(/<h1>([^:<]+)/)?.[1].trim() ?? `Chapter ${page.chapterNumber}`
 }
 
 export function allChapterPages(): { bookSlug: string; page: ChapterPageContent }[] {

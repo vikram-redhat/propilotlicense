@@ -7,9 +7,10 @@ import { createAuthClient } from '@/lib/supabase-server'
 import StartChapterSession from './StartChapterSession'
 
 // Entry point for "Practise Chapter N" CTAs on public chapter pages. Not a public route:
-// proxy.ts sends logged-out visitors to /login?next=<this path>, so they land back here
-// after logging in or signing up. Logged-in visitors get a chapter session started
-// straight away (StartChapterSession).
+// proxy.ts sends logged-out visitors to /signup?next=<this path>, so they land back here
+// after signing up (or logging in, from the signup page's link). Logged-in visitors get a
+// chapter session started straight away (StartChapterSession): for free accounts, the
+// 10-question chapter taster (lib/chapter-taster.ts).
 export default async function PracticeChapterPage({ params }: { params: Promise<{ book: string; chapter: string }> }) {
   const { book: bookSlug, chapter } = await params
   const bookEntry = getBookBySlug(bookSlug)
@@ -18,7 +19,7 @@ export default async function PracticeChapterPage({ params }: { params: Promise<
 
   const authClient = await createAuthClient()
   const { data: { user } } = await authClient.auth.getUser()
-  if (!user) redirect(`/login?next=${encodeURIComponent(`/practice/chapter/${bookSlug}/${chapterNumber}`)}`)
+  if (!user) redirect(`/signup?next=${encodeURIComponent(`/practice/chapter/${bookSlug}/${chapterNumber}`)}`)
 
   const supabase = createServiceClient()
   const [{ data: book }, { data: ch }] = await Promise.all([
