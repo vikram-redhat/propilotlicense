@@ -168,7 +168,7 @@ export default async function A320AutoflightPost() {
           />
 
           <Prose>
-            <p>Alpha Floor is the ATHR protection mode that automatically applies TOGA thrust when the aircraft reaches a high angle of attack threshold, regardless of thrust lever position. Once activated, it locks to TOGA LK on the FMA — the crew must manually move thrust levers to TOGA and then select a lower setting to reset. Alpha Floor activation in normal operations is an abnormal event requiring <Link href="/guides/a320-procedures/a320-ecam-handling" style={{ color: 'var(--clr-primary)', fontWeight: 600, textDecoration: 'none' }}>crew action</Link> and understanding of the reset procedure.</p>
+            <p>Alpha Floor is the ATHR protection mode that automatically applies TOGA thrust when the aircraft reaches a high angle of attack threshold, regardless of thrust lever position. Once activated, it locks to TOGA LK on the FMA — the crew must manually move thrust levers to TOGA and then select a lower setting to reset. Alpha Floor activation in normal operations is an abnormal event requiring crew action and understanding of the reset procedure. For how abnormal events are managed, see <Link href="/guides/a320-procedures/a320-ecam-handling" style={{ color: 'var(--clr-primary)', fontWeight: 600, textDecoration: 'none' }}>A320 ECAM handling</Link>.</p>
           </Prose>
         </Section>
 

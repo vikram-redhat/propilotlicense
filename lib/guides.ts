@@ -232,7 +232,7 @@ export const GUIDE_SERIES: GuideSeries[] = [
         metaDescription:
           'Every service powered by each system, how the PTU and RAT work, and exactly what is lost in each failure case. Animated diagrams, type rating and ATPL level.',
         publishedAt: '2026-07-16',
-        updatedAt: '2026-11-01',
+        updatedAt: '2026-12-26',
         excerpt:
           'Three independent 3,000 PSI circuits. No single failure removes all hydraulic power — but each failure cascades through flight controls, braking, landing gear, flaps and slats. Exactly what is lost and what remains, system by system.',
         reviewedBy: 'ProPilotLicence Captain Panel',
@@ -244,7 +244,7 @@ export const GUIDE_SERIES: GuideSeries[] = [
         metaDescription:
           'How the FMGS, FCU and FMA work together. Managed versus selected guidance, AP and A/THR modes, and mode reversions. Diagrams at type rating level.',
         publishedAt: '2026-07-05',
-        updatedAt: '2026-11-01',
+        updatedAt: '2026-12-26',
         excerpt:
           'The A320 autoflight system does not merely fly the aircraft — it communicates its intentions through the FMA on every mode change. Pilots who understand that conversation rarely get surprised.',
         reviewedBy: 'ProPilotLicence Captain Panel',
