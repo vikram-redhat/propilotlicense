@@ -59,6 +59,8 @@ export default function GeneratePage() {
   const [error, setError] = useState('')
   const [saving, setSaving] = useState<Record<number, boolean>>({})
   const [saved, setSaved] = useState<Record<number, boolean>>({})
+  // QA gate result per saved question (lib/qa/check.ts): live, or held with the reasons.
+  const [qa, setQa] = useState<Record<number, { live: boolean; reasons: string[] } | 'checking'>>({})
 
   const runningBatchStartRef = useRef<number | null>(null)
 
@@ -276,7 +278,8 @@ export default function GeneratePage() {
         ...citation,
         citation_verified: fromBookText && citationVerified,
         source_type: 'ai',
-        active: true,
+        // Saved inactive; it goes live only if the QA gate passes (below).
+        active: false,
       })
       .select('id')
       .single()
@@ -293,6 +296,19 @@ export default function GeneratePage() {
 
     setSaving(prev => ({ ...prev, [index]: false }))
     setSaved(prev => ({ ...prev, [index]: true }))
+
+    // No generated question goes live unless a blind second answer agrees with the key and any
+    // calculation passes a code check. Takes up to a minute or two.
+    if (newQ) {
+      setQa(prev => ({ ...prev, [index]: 'checking' }))
+      try {
+        const r = await fetch(`/api/admin/questions/${newQ.id}/qa`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ activate: true }) })
+        const j = await r.json()
+        setQa(prev => ({ ...prev, [index]: { live: !!j.activated, reasons: j.reasons ?? (j.error ? [j.error] : []) } }))
+      } catch {
+        setQa(prev => ({ ...prev, [index]: { live: false, reasons: ['The QA check did not respond. The question is saved but not live; run the check again from its edit page.'] } }))
+      }
+    }
   }
 
   function discard(index: number) {
@@ -678,8 +694,14 @@ export default function GeneratePage() {
 
                 <div className="flex items-center gap-2 mt-4 pt-3 border-t border-slate-100">
                   {saved[index] ? (
-                    <span className="flex items-center gap-1 text-xs text-green-600 font-medium">
-                      <IconCheck size={14} /> Saved to database
+                    <span className="text-xs font-medium">
+                      {qa[index] === 'checking' || !qa[index] ? (
+                        <span className="text-slate-500">Saved (not live). Running the QA check…</span>
+                      ) : (qa[index] as { live: boolean }).live ? (
+                        <span className="flex items-center gap-1 text-green-600"><IconCheck size={14} /> Passed the QA check: live</span>
+                      ) : (
+                        <span className="text-amber-700">Held for review (not live): {(qa[index] as { reasons: string[] }).reasons.join('; ')}</span>
+                      )}
                     </span>
                   ) : (
                     <>

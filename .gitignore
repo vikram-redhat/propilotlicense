@@ -51,3 +51,4 @@ scripts/data/option_rebalance_plan_20261108.json
 # GA4 / Search Console service-account key: never committed
 ga-sc.json
 /.config/
+scripts/qa/out/

@@ -80,6 +80,7 @@ export default function QuestionForm({ question, embedded = false, onSaved, onCa
       ? `Chapter ${selectedChapter.chapter_number}`
       : (question?.source_chapter || null)
 
+    const gateActivation = active && (question?.source_type ?? 'manual') === 'ai' && !question?.active
     const payload = {
       subject_id: subjectId,
       topic_id: sourceBookId ? null : (topicId || null),
@@ -92,7 +93,9 @@ export default function QuestionForm({ question, embedded = false, onSaved, onCa
       source_page: sourcePage.trim() || null,
       citation_verified: citationVerified,
       source_type: question?.source_type || 'manual',
-      active,
+      // A generated question being switched live is saved inactive first; the QA gate makes it
+      // live only if it passes (below, and enforced by the database trigger).
+      active: gateActivation ? false : active,
     }
 
     let qId = question?.id
@@ -127,6 +130,16 @@ export default function QuestionForm({ question, embedded = false, onSaved, onCa
         })
       if (contentChanged) {
         await fetch(`/api/admin/questions/${question.id}/resolve-flags`, { method: 'POST' })
+      }
+    }
+
+    if (gateActivation && qId) {
+      try {
+        const r = await fetch(`/api/admin/questions/${qId}/qa`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ activate: true }) })
+        const j = await r.json()
+        if (!j.activated) alert(`Saved, but not live. A generated question goes live only after the QA check passes:\n\n${(j.reasons ?? [j.error ?? 'unknown error']).join('\n')}`)
+      } catch {
+        alert('Saved, but not live: the QA check did not respond. Try switching it live again.')
       }
     }
 
