@@ -23,13 +23,17 @@ const MODEL = arg('--model')!
 const CAP = Number(arg('--cap'))
 const CHUNK = Number(arg('--chunk', '2500'))
 if (!MODEL || !CAP || !['blind', 'resolve'].includes(mode)) throw new Error('usage: batch-run.ts blind|resolve --model <id> --cap <usd>')
-const RUN = mode === 'blind' ? `batch-blind-${MODEL}` : `batch-resolve-${MODEL}`
+const TAG = arg('--tag')
+const RUN = (mode === 'blind' ? `batch-blind-${MODEL}` : `batch-resolve-${MODEL}`) + (TAG ? `-${TAG}` : '')
+// --no-rules: Air Regulations questions go without passages, with an extra choice G ("needs
+// Indian law text"), so those can be re-run with passages.
+const NO_RULES = process.argv.includes('--no-rules')
 const STATE = `scripts/qa/out/${RUN}.state.json`
 const OUT = `scripts/qa/out/${RUN}.jsonl`
 
 const BLIND_SYSTEM = `You are an experienced airline captain and DGCA ground instructor answering a DGCA (India) CPL/ATPL exam question. Work it out yourself; no answer key is given.
 Choose the single correct option. If no option is correct, answer E. If more than one option is fully correct as written, answer F. For a calculation, do it carefully with standard DGCA exam conventions (27 or 30 ft per hPa, ISA 15°C and 1.98 or 2°C per 1,000 ft, 120 ft per °C for density altitude) and choose the closest option only if it is close enough to be the intended answer.`
-const BLIND_SCHEMA = { type: 'object', additionalProperties: false, required: ['answer', 'confidence', 'reason'], properties: { answer: { type: 'string', enum: ['A', 'B', 'C', 'D', 'E', 'F'] }, confidence: { type: 'string', enum: ['high', 'medium', 'low'] }, reason: { type: 'string' } } }
+const BLIND_SCHEMA = { type: 'object', additionalProperties: false, required: ['answer', 'confidence', 'reason'], properties: { answer: { type: 'string', enum: NO_RULES ? ['A', 'B', 'C', 'D', 'E', 'F', 'G'] : ['A', 'B', 'C', 'D', 'E', 'F'] }, confidence: { type: 'string', enum: ['high', 'medium', 'low'] }, reason: { type: 'string' } } }
 
 const RESOLVE_SYSTEM = `You are the senior examiner resolving a dispute about a DGCA (India) CPL/ATPL exam question. You see the question, its options, the answer key, the explanation written for the key, and an independent answer from another examiner who disagreed, with their reasoning.
 Decide, on the aviation facts and the standard DGCA syllabus, whether the key is right. India's current rules are the Bharatiya Vayuyan Adhiniyam, 2024 and the Bharatiya Vayuyan Niyam, 2026 (which replaced the Aircraft Act 1934 and Aircraft Rules 1937); for regulation questions, figures from the old rules are not grounds to dispute a key that matches the new ones. Do any calculation yourself.
@@ -43,12 +47,13 @@ const listing = (q: Q) => q.options.map(o => `${o.l}. ${o.t}`).join('\n')
 // Air Regulations questions are sent with matching passages of the Niyam and Adhiniyam
 // (scripts/qa/rules.ts), so they're judged on the current rules.
 const AR = 'Air Regulations'
-const rulesBlock = (q: Q) => q.subject === AR ? `\n\nPassages from India's current aviation law (for reference):\n${rulesExcerpts(`${q.question_text} ${q.options.map(o => o.t).join(' ')}`)}` : ''
-const systemFor = (base: string, q: Q) => q.subject === AR ? `${base}\n\n${RULES_NOTE}` : base
+const rulesBlock = (q: Q) => q.subject === AR && !NO_RULES ? `\n\nPassages from India's current aviation law (for reference):\n${rulesExcerpts(`${q.question_text} ${q.options.map(o => o.t).join(' ')}`)}` : ''
+const NEEDS_LAW = `If answering correctly depends on India's own aviation law (the Bharatiya Vayuyan Adhiniyam or Niyam, the Aircraft Rules, CARs, DGCA licensing, or penalties), answer G ("needs Indian law text") instead of guessing.`
+const systemFor = (base: string, q: Q) => q.subject !== AR ? base : NO_RULES ? `${base}\n\n${NEEDS_LAW}` : `${base}\n\n${RULES_NOTE}`
 
 function request(q: Q, prior?: { answer: string; reason: string }) {
   const key = q.options.find(o => o.c)!.l
-  if (mode === 'blind') return { model: MODEL, max_tokens: 16000, system: systemFor(BLIND_SYSTEM, q), output_config: { effort: 'high' as const, format: { type: 'json_schema' as const, schema: BLIND_SCHEMA } }, messages: [{ role: 'user' as const, content: `${q.question_text}\n\n${listing(q)}\nE. None of these is correct\nF. More than one option is correct${rulesBlock(q)}` }] }
+  if (mode === 'blind') return { model: MODEL, max_tokens: 16000, system: systemFor(BLIND_SYSTEM, q), output_config: { effort: 'high' as const, format: { type: 'json_schema' as const, schema: BLIND_SCHEMA } }, messages: [{ role: 'user' as const, content: `${q.question_text}\n\n${listing(q)}\nE. None of these is correct\nF. More than one option is correct${NO_RULES && q.subject === AR ? '\nG. Needs Indian law text' : ''}${rulesBlock(q)}` }] }
   const theirs = prior!.answer === 'E' ? 'none of the options is correct' : prior!.answer === 'F' ? 'more than one option is correct' : `option ${prior!.answer}`
   return { model: MODEL, max_tokens: 16000, system: systemFor(RESOLVE_SYSTEM, q), output_config: { effort: 'high' as const, format: { type: 'json_schema' as const, schema: RESOLVE_SCHEMA } }, messages: [{ role: 'user' as const, content: `Question: ${q.question_text}\n\n${listing(q)}\n\nAnswer key: ${key}\nExplanation for the key: ${q.explanation ?? '(none)'}\n\nThe other examiner answered ${theirs}. Their reasoning: ${prior!.reason}${rulesBlock(q)}` }] }
 }
@@ -76,12 +81,12 @@ for (const sig of ['SIGTERM', 'SIGINT', 'SIGHUP'] as const) process.on(sig, () =
   let items: { q: Q; prior?: { answer: string; reason: string } }[]
   if (mode === 'blind') items = bank.map(q => ({ q }))
   else {
-    const from = `scripts/qa/out/batch-blind-${arg('--from')}.jsonl`
-    items = fs.readFileSync(from, 'utf8').split('\n').filter(Boolean).map(l => JSON.parse(l)).filter(r => !r.superseded && !r.error && !r.agree && r.answer !== 'refused' && byId.has(r.id)).map(r => ({ q: byId.get(r.id)!, prior: { answer: r.answer, reason: r.reason } }))
+    const from = (arg('--from')!).split(',').map(f => `scripts/qa/out/batch-blind-${f}.jsonl`)
+    items = from.flatMap(f => fs.readFileSync(f, 'utf8').split('\n').filter(Boolean).map(l => JSON.parse(l))).filter(r => !r.superseded && !r.error && !r.agree && !r.needsLaw && r.answer !== 'refused' && byId.has(r.id)).map(r => ({ q: byId.get(r.id)!, prior: { answer: r.answer, reason: r.reason } }))
   }
   // Air Regulations questions from a chunk sent before the rules passages were added don't
   // count: they're sent again with the passages.
-  const done = new Set(state.submitted.flatMap(s => s.rules ? s.ids : s.ids.filter(id => byId.get(id)?.subject !== AR)))
+  const done = new Set(state.submitted.flatMap(s => s.rules || TAG ? s.ids : s.ids.filter(id => byId.get(id)?.subject !== AR)))
   const todo = items.filter(i => !done.has(i.q.id))
   console.error(`${RUN}: ${items.length} questions, ${todo.length} to go, $${state.spent.toFixed(2)} spent so far, cap $${CAP}`)
 
@@ -105,7 +110,7 @@ for (const sig of ['SIGTERM', 'SIGINT', 'SIGHUP'] as const) process.on(sig, () =
       let j: Record<string, string>
       try { j = JSON.parse(textOf(m)) } catch { fs.appendFileSync(OUT, JSON.stringify({ id: r.custom_id, error: 'unreadable', usd: u }) + '\n'); continue }
       fs.appendFileSync(OUT, JSON.stringify(mode === 'blind'
-        ? { id: r.custom_id, subject: q.subject, key, answer: j.answer, confidence: j.confidence, reason: j.reason, agree: j.answer === key, usd: u }
+        ? { id: r.custom_id, subject: q.subject, key, answer: j.answer, confidence: j.confidence, reason: j.reason, agree: j.answer === key, ...(j.answer === 'G' ? { needsLaw: true } : {}), usd: u }
         : { id: r.custom_id, subject: q.subject, key, ...j, usd: u }) + '\n')
     }
     entry.usd = usd; state.spent = state.submitted.reduce((a, s) => a + (s.usd ?? 0), 0); save()
