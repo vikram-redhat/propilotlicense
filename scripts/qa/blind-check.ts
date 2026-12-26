@@ -4,11 +4,15 @@
 //
 //   npx tsx scripts/qa/blind-check.ts pilot [N=300]   -> random sample, half conceptual, half numeric
 //   npx tsx scripts/qa/blind-check.ts ids file.json   -> exactly these questions
+//   npx tsx scripts/qa/blind-check.ts replay blind-pilot-300.jsonl  -> the same questions as an earlier
+//     run, with the wording and keys they had then (scripts/qa/out/bank_snapshot_20261226.json)
+// --model <id> picks the answering model (default Claude Fable 5.2). Fable runs with the
+// server-side refusal fallback; other models run without one, so every answer is theirs.
 // Output: scripts/qa/out/blind-<run>.jsonl (resumable) and a summary with cost per question.
 import fs from 'fs'
-import { activeBank, claude, cost, numericOptions, pool, textOf, type Q } from './lib'
+import { activeBank, claude, cost, numericOptions, pool, PRICE, textOf, type Q } from './lib'
 
-const MODEL = 'claude-fable-5-2'
+const MODEL = process.argv.includes('--model') ? process.argv[process.argv.indexOf('--model') + 1] : 'claude-fable-5-2'
 const SYSTEM = `You are an experienced airline captain and DGCA ground instructor answering a DGCA (India) CPL/ATPL exam question. Work it out yourself; no answer key is given.
 Choose the single correct option. If no option is correct, answer E. If more than one option is fully correct as written, answer F. For a calculation, do it carefully with standard DGCA exam conventions (27 or 30 ft per hPa, ISA 15°C and 1.98 or 2°C per 1,000 ft, 120 ft per °C for density altitude) and choose the closest option only if it is close enough to be the intended answer.`
 const SCHEMA = {
@@ -34,34 +38,43 @@ function stratified(pool: Q[], n: number, r: () => number): Q[] {
 
 ;(async () => {
   const [mode, arg] = process.argv.slice(2)
-  const bank = (await activeBank()).filter(q => q.options.length === 4 && q.options.filter(o => o.c).length === 1)
   let items: (Q & { kind: string })[]
   let run: string
+  const tag = MODEL === 'claude-fable-5-2' ? '' : `-${MODEL}`
+  if (mode === 'replay') {
+    const snap = new Map((JSON.parse(fs.readFileSync('scripts/qa/out/bank_snapshot_20261226.json', 'utf8')) as (Q & { options: { l: string; t: string; c: boolean }[] })[]).map(q => [q.id, q]))
+    const prior = fs.readFileSync(`scripts/qa/out/${arg}`, 'utf8').split('\n').filter(Boolean).map(l => JSON.parse(l) as { id: string; kind: string })
+    items = prior.map(p => ({ ...snap.get(p.id)!, kind: p.kind }))
+    run = `${arg.replace(/^blind-|\.jsonl$/g, '')}${tag}`
+  } else {
+  const bank = (await activeBank()).filter(q => q.options.length === 4 && q.options.filter(o => o.c).length === 1)
   if (mode === 'pilot') {
     const n = Number(arg ?? 300), r = rng(20261226)
     const numeric = bank.filter(numericOptions), conceptual = bank.filter(q => !numericOptions(q))
     items = [...stratified(conceptual, n / 2, r).map(q => ({ ...q, kind: 'conceptual' })), ...stratified(numeric, n / 2, r).map(q => ({ ...q, kind: 'numeric' }))]
-    run = `pilot-${n}`
+    run = `pilot-${n}${tag}`
   } else {
     const ids = new Set(JSON.parse(fs.readFileSync(arg, 'utf8')) as string[])
     items = bank.filter(q => ids.has(q.id)).map(q => ({ ...q, kind: numericOptions(q) ? 'numeric' : 'conceptual' }))
-    run = `ids-${arg.split('/').pop()!.replace(/\.json$/, '')}`
+    run = `ids-${arg.split('/').pop()!.replace(/\.json$/, '')}${tag}`
+  }
   }
   fs.mkdirSync('scripts/qa/out', { recursive: true })
   const OUT = `scripts/qa/out/blind-${run}.jsonl`
   console.error(`${run}: ${items.length} questions`)
   await pool(items, 6, OUT, async q => {
     // Server-side fallback on a refusal (routes by category); the serving model is recorded.
-    const r = await claude.beta.messages.create({
+    const params = {
       model: MODEL, max_tokens: 16000, system: SYSTEM,
-      betas: ['server-side-fallback-2026-07-01'],
-      // @ts-expect-error: newer than the installed SDK's types
-      fallbacks: 'default',
-      output_config: { effort: 'high', format: { type: 'json_schema', schema: SCHEMA } },
-      messages: [{ role: 'user', content: `${q.question_text}\n\n${q.options.map(o => `${o.l}. ${o.t}`).join('\n')}\nE. None of these is correct\nF. More than one option is correct` }],
-    }) as unknown as Parameters<typeof textOf>[0]
+      output_config: { effort: 'high' as const, format: { type: 'json_schema' as const, schema: SCHEMA } },
+      messages: [{ role: 'user' as const, content: `${q.question_text}\n\n${q.options.map(o => `${o.l}. ${o.t}`).join('\n')}\nE. None of these is correct\nF. More than one option is correct` }],
+    }
+    const r = (MODEL === 'claude-fable-5-2'
+      // @ts-expect-error: fallbacks is newer than the installed SDK's types
+      ? await claude.beta.messages.create({ ...params, betas: ['server-side-fallback-2026-07-01'], fallbacks: 'default' })
+      : await claude.messages.create(params)) as unknown as Parameters<typeof textOf>[0]
     const key = q.options.find(o => o.c)!.l
-    const usd = cost(MODEL, r.usage)
+    const usd = cost(PRICE[r.model] ? r.model : MODEL, r.usage)
     if (r.stop_reason === 'refusal') return { subject: q.subject, kind: q.kind, key, answer: 'refused', agree: false, usd, model: r.model }
     const j = JSON.parse(textOf(r)) as { answer: string; confidence: string; reason: string }
     return { subject: q.subject, kind: q.kind, key, answer: j.answer, confidence: j.confidence, reason: j.reason, agree: j.answer === key, usd, model: r.model, reviewed: !!q.last_reviewed_at }

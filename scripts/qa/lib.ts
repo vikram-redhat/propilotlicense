@@ -59,5 +59,10 @@ export function textOf(r: Anthropic.Message): string {
 }
 
 // $ per million tokens (input, output) for the models used here.
-export const PRICE: Record<string, [number, number]> = { 'claude-fable-5-2': [8, 40], 'claude-opus-5-5': [4, 20] }
-export const cost = (model: string, u: { input_tokens: number; output_tokens: number }) => (u.input_tokens * PRICE[model][0] + u.output_tokens * PRICE[model][1]) / 1e6
+// From platform.claude.com/docs/en/about-claude/pricing (Sonnet 5.6 and Opus 5.6 checked 26 Dec
+// 2026). The Message Batches API is half these rates.
+export const PRICE: Record<string, [number, number]> = {
+  'claude-fable-5-2': [8, 40], 'claude-opus-5-5': [4, 20], 'claude-opus-5-6': [4, 20], 'claude-sonnet-5-6': [2, 10],
+}
+export const cost = (model: string, u: { input_tokens: number; output_tokens: number }, batch = false) =>
+  (u.input_tokens * PRICE[model][0] + u.output_tokens * PRICE[model][1]) / 1e6 * (batch ? 0.5 : 1)
