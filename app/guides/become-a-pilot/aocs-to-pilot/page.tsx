@@ -177,7 +177,7 @@ export default async function AocsToPilotPost() {
             {
               title: <>Get your <TextLink href="/guides/dgca-exam-guides/dgca-computer-number">DGCA Computer Number</TextLink></>,
               body: "Apply on the Pariksha portal, pariksha.dgca.gov.in. It's your permanent number for all DGCA flight crew exams, and you can't apply for a paper without it. With Class 10 and 12 records in DigiLocker you can get it as soon as you submit the form; a manual application takes up to 12 working days.",
-              tags: [{ label: 'Timeline: 1–2 weeks', variant: 'time' }, { label: 'Cost: Nominal', variant: 'cost' }],
+              tags: [{ label: 'Timeline: Same day to 12 working days', variant: 'time' }, { label: 'Cost: No fee listed', variant: 'cost' }],
             },
             {
               title: 'Select a DGCA-approved Flying Training Organisation',

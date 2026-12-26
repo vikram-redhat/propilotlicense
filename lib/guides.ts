@@ -115,8 +115,8 @@ export const GUIDE_SERIES: GuideSeries[] = [
     slug: 'dgca-exam-guides',
     navLabel: 'DGCA Exam Guides',
     title: 'DGCA Exam Guides',
-    description: 'Guides written for CPL and ATPL candidates, reviewed by the ProPilotLicence captain panel.',
-    updatedAt: '2026-11-11',
+    description: 'Guides for DGCA CPL and ATPL candidates: exam dates, results, books, the new aviation rules and how to apply.',
+    updatedAt: '2026-12-26',
     posts: [
       {
         slug: 'bharatiya-vayuyan-niyam-2026',

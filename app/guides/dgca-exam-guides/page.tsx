@@ -5,7 +5,7 @@ import { SeriesHubPage } from '@/components/guides/SeriesHubPage'
 export const metadata = buildMetadata({
   title: 'DGCA Exam Guides | ProPilotLicence',
   description:
-    'Guides and resources for DGCA CPL and ATPL theory examinations, reviewed by active commercial airline captains.',
+    'Guides for DGCA CPL and ATPL candidates: exam dates, results, books, the new aviation rules and how to apply.',
   path: '/guides/dgca-exam-guides',
 })
 

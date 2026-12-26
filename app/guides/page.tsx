@@ -9,7 +9,7 @@ import BvnNotice from '@/components/BvnNotice'
 export const metadata = buildMetadata({
   title: 'Guides — DGCA Exam Prep & Career Advice | ProPilotLicence',
   description:
-    'Guides and resources for DGCA CPL and ATPL candidates and aviation professionals — exam preparation guides and career transition series, reviewed by active airline captains.',
+    'Guides and resources for DGCA CPL and ATPL candidates and aviation professionals — exam preparation guides and career transition series.',
   path: '/guides',
 })
 
@@ -24,7 +24,7 @@ export default async function GuidesIndexPage() {
           Guides
         </h1>
         <p style={{ fontSize: 16, color: 'var(--clr-text-med)', lineHeight: 1.65, marginBottom: 40 }}>
-          Everything ProPilotLicence publishes, organised by series — DGCA exam preparation and aviation career transitions, reviewed by the ProPilotLicence captain panel.
+          Everything ProPilotLicence publishes, organised by series — DGCA exam preparation and aviation career transitions. Guides reviewed by the ProPilotLicence captain panel say so on the guide.
         </p>
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>

@@ -18,7 +18,7 @@ const STATIC_PAGE_UPDATED = {
   home: '2026-11-08',
   about: '2026-11-08',
   subjects: '2026-11-08',
-  guides: '2026-07-07', // the hub's own text; its lastmod also follows the sections it lists
+  guides: '2026-12-26', // the hub's own text; its lastmod also follows the sections it lists
   pricing: '2026-07-18',
   privacy: '2026-06-29',
   humanPerformance: '2026-11-16', // /subjects/human-performance; its lastmod also follows the RK Bali book's questions
