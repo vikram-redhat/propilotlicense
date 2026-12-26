@@ -9,6 +9,7 @@ import { seriesNavItems, getSeries, getPost } from '@/lib/guides'
 import {
   Breadcrumb, ArticleHeader, SeriesNav, Section, Prose, Callout,
   DataTable, FinancialTable, StepList, SubjectAdvantageGrid, CardGrid, CtaBlock, Disclaimer,
+  TextLink,
 } from '@/components/guides/ArticleKit'
 
 // Dates come from the guide registry, so the Article schema and the sitemap agree.
@@ -165,8 +166,8 @@ export default async function AmeToPilotPost() {
               tags: [{ label: 'Timeline: 6–10 weeks', variant: 'time' }, { label: 'Cost: ₹15,000–40,000 total', variant: 'cost' }, { label: 'Priority action — do this first', variant: 'action' }],
             },
             {
-              title: 'DGCA Computer Number via eGCA',
-              body: 'Register at pariksha.dgca.gov.in and obtain your DGCA Computer Number. This is your permanent identifier for all DGCA exams and licences. Required before sitting any theory examinations. Usually completed during or after the Class 2 medical process.',
+              title: <>Get your <TextLink href="/guides/dgca-exam-guides/dgca-computer-number">DGCA Computer Number</TextLink></>,
+              body: "Apply on the Pariksha portal, pariksha.dgca.gov.in. It's your permanent number for all DGCA flight crew exams, and you can't apply for a paper without it. With Class 10 and 12 records in DigiLocker you can get it as soon as you submit the form; a manual application takes up to 12 working days.",
               tags: [{ label: 'Timeline: 1–2 weeks', variant: 'time' }, { label: 'Cost: Nominal', variant: 'cost' }],
             },
             {
@@ -182,7 +183,7 @@ export default async function AmeToPilotPost() {
             {
               title: 'DGCA theory examinations',
               body: 'Five subjects plus RTR(A). 70% pass mark in each. Conducted via the DGCA Pariksha portal four times a year. As an AME your study strategy should be: Technical General first (revision, not new learning), Air Regulations second (your regulatory literacy helps), then Radio Aids. Budget the most time for Navigation and Meteorology — these are genuinely new subjects regardless of your engineering background. Ground school classes are available but many AMEs find they can self-study Technical General and reduce ground school costs accordingly.',
-              tags: [{ label: 'Timeline: 6–18 months alongside flight training', variant: 'time' }, { label: 'Cost: ₹2,500–3,000 per subject + ground school if needed', variant: 'cost' }],
+              tags: [{ label: 'Timeline: 6–18 months alongside flight training', variant: 'time' }, { label: 'Cost: ₹2,500 per paper (₹5,000 on-demand) + ground school if needed', variant: 'cost' }],
             },
             {
               title: '200 hours DGCA-approved flight training',

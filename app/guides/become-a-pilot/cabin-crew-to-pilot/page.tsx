@@ -9,6 +9,7 @@ import { seriesNavItems, getSeries, getPost } from '@/lib/guides'
 import {
   Breadcrumb, ArticleHeader, SeriesNav, Section, Prose, Callout,
   DataTable, FinancialTable, StepList, CtaBlock, Disclaimer, ReadyBox,
+  TextLink,
 } from '@/components/guides/ArticleKit'
 
 // Dates come from the guide registry, so the Article schema and the sitemap agree.
@@ -165,8 +166,8 @@ export default async function CabinCrewToPilotPost() {
               tags: [{ label: 'Timeline: 6–10 weeks', variant: 'time' }, { label: 'Cost: ₹15,000–40,000 total (Class 2 + Class 1)', variant: 'cost' }, { label: 'Do this before talking to flying schools', variant: 'action' }],
             },
             {
-              title: 'Get your DGCA Computer Number (eGCA registration)',
-              body: 'Register on the eGCA portal (egca.gov.in) and obtain your DGCA Computer Number. This is your permanent identifier for all DGCA exams, licences, and medical records. You cannot sit theory exams without it. Most students do this during or after the Class 2 medical process.',
+              title: <>Get your <TextLink href="/guides/dgca-exam-guides/dgca-computer-number">DGCA Computer Number</TextLink></>,
+              body: "Apply on the Pariksha portal, pariksha.dgca.gov.in. It's your permanent number for all DGCA flight crew exams, and you can't apply for a paper without it. With Class 10 and 12 records in DigiLocker you can get it as soon as you submit the form; a manual application takes up to 12 working days.",
               tags: [{ label: 'Timeline: 1–2 weeks', variant: 'time' }, { label: 'Cost: Nominal government fee', variant: 'cost' }],
             },
             {
@@ -182,7 +183,7 @@ export default async function CabinCrewToPilotPost() {
             {
               title: 'Complete DGCA theory examinations',
               body: 'Five subjects: Aviation Meteorology, Air Regulations, Air Navigation, Technical General, and Radio Aids and Instruments. Each requires a 70% pass mark. Exams are conducted online via DGCA’s Pariksha portal. Most candidates complete ground school alongside early flight training. The RTR(A) — Radio Telephony Restricted (Aeronautical) licence — is a separate examination now administered by DGCA directly (previously WPC). It is required before CPL issue. Theory exams can be sat before, during, or after flight training, but all must be passed before the CPL skills test.',
-              tags: [{ label: 'Timeline: 6–18 months alongside flight training', variant: 'time' }, { label: 'Cost: ₹2,500–3,000 per subject + ground school ₹1.5–3L', variant: 'cost' }],
+              tags: [{ label: 'Timeline: 6–18 months alongside flight training', variant: 'time' }, { label: 'Cost: ₹2,500 per paper (₹5,000 on-demand) + ground school ₹1.5–3L', variant: 'cost' }],
             },
             {
               title: 'Complete 200 hours of DGCA-approved flight training',

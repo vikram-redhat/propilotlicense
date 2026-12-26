@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { isValidElement, type ReactElement, type ReactNode } from 'react'
 import Breadcrumbs from '@/components/Breadcrumbs'
 
 export const MONO = "ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace"
@@ -99,6 +100,12 @@ export function SubSection({ title, children }: { title: string; children: React
   )
 }
 
+// An internal link inside article text, coloured and underlined (Tailwind's preflight
+// otherwise renders links like the text around them).
+export function TextLink({ href, children }: { href: string; children: ReactNode }) {
+  return <Link href={href} style={{ color: 'var(--clr-primary)', textDecoration: 'underline', textUnderlineOffset: 2 }}>{children}</Link>
+}
+
 export function Prose({ children }: { children: React.ReactNode }) {
   return (
     <div style={{ fontSize: 16, lineHeight: 1.75, color: 'var(--clr-text)', display: 'flex', flexDirection: 'column', gap: 14 }}>
@@ -123,7 +130,8 @@ export function Callout({ variant, children }: { variant: keyof typeof CALLOUT_S
   )
 }
 
-type Cell = string | { text: string; color: 'green' | 'amber' | 'red' }
+// A cell is text, an element (e.g. text with a link), or coloured text.
+type Cell = string | ReactElement | { text: string; color: 'green' | 'amber' | 'red' }
 
 const CELL_COLORS = { green: 'var(--clr-correct)', amber: 'var(--clr-amber)', red: 'var(--clr-wrong)' }
 
@@ -144,9 +152,9 @@ export function DataTable({ head, rows, monoCol }: { head: string[]; rows: Cell[
           {rows.map((row, i) => (
             <tr key={i}>
               {row.map((cell, j) => {
-                const isObj = typeof cell !== 'string'
-                const text = isObj ? cell.text : cell
-                const color = isObj ? CELL_COLORS[cell.color] : (j === monoCol ? 'var(--clr-primary)' : 'var(--clr-text)')
+                const isObj = typeof cell !== 'string' && !isValidElement(cell)
+                const text = isObj ? (cell as { text: string }).text : (cell as string | ReactElement)
+                const color = isObj ? CELL_COLORS[(cell as { color: keyof typeof CELL_COLORS }).color] : (j === monoCol ? 'var(--clr-primary)' : 'var(--clr-text)')
                 return (
                   <td
                     key={j}
@@ -208,8 +216,8 @@ export function FinancialTable({ heading, rows }: { heading: string; rows: [stri
 }
 
 export type Step = {
-  title: string
-  body: string
+  title: ReactNode
+  body: ReactNode
   tags: { label: string; variant: 'time' | 'cost' | 'action' }[]
 }
 
@@ -292,7 +300,7 @@ export function RoleGrid({ rows }: { rows: { name: string; note: string }[] }) {
 export type RoadmapStage = {
   n: string
   title: string
-  detail: string
+  detail: ReactNode
   time: string
   cost: string
   done?: boolean

@@ -9,6 +9,7 @@ import { seriesNavItems, getSeries, getPost } from '@/lib/guides'
 import {
   Breadcrumb, ArticleHeader, SeriesNav, Section, Prose, Callout,
   DataTable, FinancialTable, StepList, SubjectAdvantageGrid, RoleGrid, CtaBlock, Disclaimer,
+  TextLink,
 } from '@/components/guides/ArticleKit'
 
 // Dates come from the guide registry, so the Article schema and the sitemap agree.
@@ -174,8 +175,8 @@ export default async function AocsToPilotPost() {
               tags: [{ label: 'Timeline: 6–10 weeks', variant: 'time' }, { label: 'Cost: ₹15,000–40,000 total', variant: 'cost' }, { label: 'Do this before talking to FTOs', variant: 'action' }],
             },
             {
-              title: 'DGCA Computer Number via eGCA',
-              body: 'Register at pariksha.dgca.gov.in. Your Computer Number is your permanent DGCA identifier and is required before sitting any theory examinations. Usually completed alongside the Class 2 medical process.',
+              title: <>Get your <TextLink href="/guides/dgca-exam-guides/dgca-computer-number">DGCA Computer Number</TextLink></>,
+              body: "Apply on the Pariksha portal, pariksha.dgca.gov.in. It's your permanent number for all DGCA flight crew exams, and you can't apply for a paper without it. With Class 10 and 12 records in DigiLocker you can get it as soon as you submit the form; a manual application takes up to 12 working days.",
               tags: [{ label: 'Timeline: 1–2 weeks', variant: 'time' }, { label: 'Cost: Nominal', variant: 'cost' }],
             },
             {
@@ -191,7 +192,7 @@ export default async function AocsToPilotPost() {
             {
               title: 'DGCA theory examinations',
               body: 'Five subjects plus RTR(A). 70% pass mark in each. Conducted via the DGCA Pariksha portal four times a year. Study strategy for ops staff: Air Regulations first (your strongest subject — build confidence here early), then Meteorology (METAR/TAF familiarity helps, atmospheric science is new), then Navigation (depends on your dispatch/load control exposure). Budget the most time for Technical General and Radio Aids — these are the subjects where your ops background gives you the least advantage.',
-              tags: [{ label: 'Timeline: 6–18 months alongside flight training', variant: 'time' }, { label: 'Cost: ₹2,500–3,000 per subject + ground school', variant: 'cost' }],
+              tags: [{ label: 'Timeline: 6–18 months alongside flight training', variant: 'time' }, { label: 'Cost: ₹2,500 per paper (₹5,000 on-demand) + ground school', variant: 'cost' }],
             },
             {
               title: '200 hours DGCA-approved flight training',

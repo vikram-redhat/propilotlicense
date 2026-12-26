@@ -9,6 +9,7 @@ import { seriesNavItems, getSeries, getPost } from '@/lib/guides'
 import {
   Breadcrumb, ArticleHeader, SeriesNav, Section, SubSection, Prose, Callout,
   DataTable, FinancialTable, StepList, Roadmap, ComparisonGrid, CtaBlock, Disclaimer,
+  TextLink,
 } from '@/components/guides/ArticleKit'
 
 // Dates come from the guide registry, so the Article schema and the sitemap agree.
@@ -66,7 +67,7 @@ export default async function CplRoadmapIndiaPost() {
             stages={[
               { n: '1', title: 'Check eligibility', detail: 'Class 12 (10+2) with Physics and Mathematics · Age 16+ · Indian citizen or OCI cardholder.', time: 'Week 1', cost: 'Free' },
               { n: '2', title: 'Class 1 medical', detail: 'AFCME / IAM. Do this before paying any FTO a rupee.', time: '6–10 weeks', cost: '₹15,000–40,000' },
-              { n: '3', title: 'eGCA registration', detail: 'DGCA Computer Number + Permanent Medical Record.', time: '1–2 weeks', cost: 'Nominal' },
+              { n: '3', title: 'DGCA Computer Number and eGCA', detail: <><TextLink href="/guides/dgca-exam-guides/dgca-computer-number">Computer Number</TextLink> from Pariksha, plus an eGCA account.</>, time: 'Same day to 12 working days', cost: 'No fee listed' },
               { n: '4', title: 'Select a DGCA-approved FTO', detail: 'Research · visit in person · verify fleet availability.', time: '1–3 months', cost: 'Travel only' },
               { n: '5', title: 'Student Pilot Licence', detail: 'Applied via eGCA. Class 2 medical required.', time: '2–4 weeks', cost: 'Government fee' },
               {
@@ -77,7 +78,7 @@ export default async function CplRoadmapIndiaPost() {
                 cost: '',
                 done: true,
                 split: [
-                  { title: 'Theory exams', detail: '5 subjects + RTR(A). 70% pass mark each.', cost: '₹2,500–3,000/subject' },
+                  { title: 'Theory exams', detail: '5 subjects + RTR(A). 70% pass mark each.', cost: '₹2,500 per paper (₹5,000 on-demand)' },
                   { title: '200 flight hours', detail: 'Solo · cross-country · instrument · night flying.', cost: '₹40–55 lakhs' },
                 ],
               },
@@ -118,9 +119,9 @@ export default async function CplRoadmapIndiaPost() {
           </Callout>
         </Section>
 
-        <Section title="Step 3 — eGCA registration and your DGCA Computer Number">
+        <Section title="Step 3: Your DGCA Computer Number and eGCA account">
           <Prose>
-            <p>Register on the eGCA portal at egca.gov.in and obtain your DGCA Computer Number. This is your permanent identifier for all DGCA examinations, medical records, and licence applications. Nothing proceeds without it. It is typically generated during the Class 2 medical process — the examiner submits your details and DGCA issues your Computer Number. Once you have it, keep it.</p>
+            <p>Apply for your <TextLink href="/guides/dgca-exam-guides/dgca-computer-number">DGCA Computer Number</TextLink> on the Pariksha portal, pariksha.dgca.gov.in. It&apos;s your permanent number for all DGCA flight crew exams, and you can&apos;t apply for a paper without it. If your Class 10 and 12 records are in DigiLocker, you can get it as soon as you submit the form. A manual application takes up to 12 working days. You also need an account on eGCA, DGCA&apos;s separate website for licence applications.</p>
           </Prose>
         </Section>
 
@@ -219,7 +220,7 @@ export default async function CplRoadmapIndiaPost() {
             {
               title: 'DGCA theory examinations',
               body: 'Five subjects, all conducted online via the DGCA Pariksha portal. You must pass all five — plus the RTR(A) — before sitting your CPL skills test. Each requires a 70% pass mark. You can attempt subjects in any order and sit them at any point during your training. The five subjects: Aviation Meteorology, Air Regulations, Air Navigation, Technical General, and Radio Aids and Instruments. The RTR(A) — Radio Telephony Restricted (Aeronautical) — is a separate licence administered by DGCA, applied for through eGCA.',
-              tags: [{ label: 'Timeline: 6–18 months', variant: 'time' }, { label: 'Cost: ₹2,500–3,000 per subject + ground school ₹1.5–3L', variant: 'cost' }],
+              tags: [{ label: 'Timeline: 6–18 months', variant: 'time' }, { label: 'Cost: ₹2,500 per paper (₹5,000 on-demand) + ground school ₹1.5–3L', variant: 'cost' }],
             },
             {
               title: '200 hours of DGCA-approved flight training',
@@ -306,7 +307,7 @@ export default async function CplRoadmapIndiaPost() {
               ['Eligibility confirmed', 'Class 12 (10+2) certificate with Physics and Mathematics; Indian citizenship or OCI', 'Week 1'],
               ['Class 2 medical', 'DGCA-approved examiner; basic health checks', 'Week 1–2'],
               ['Class 1 medical', 'AFCME / IAM; PMR number from Class 2', '6–10 weeks'],
-              ['DGCA Computer Number', 'eGCA registration at egca.gov.in', 'With Class 2 medical'],
+              [<TextLink key="cn" href="/guides/dgca-exam-guides/dgca-computer-number">DGCA Computer Number</TextLink>, 'Pariksha portal, pariksha.dgca.gov.in', 'Before you apply for exams'],
               ['FTO selected and enrolled', 'DGCA-approved FTO; in-person visit recommended', 'Month 2–4'],
               ['Student Pilot Licence', 'Computer Number + Class 2 medical; eGCA application', 'Month 2–4'],
               ['Theory exams passed', '5 subjects + RTR(A); 70% pass each; via Pariksha portal', 'Month 6–24'],

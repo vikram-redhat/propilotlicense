@@ -1,7 +1,7 @@
 // "Can arts or commerce students become pilots?" guide: the inner HTML of <main class="article-wrap">
 // from the editorial source (arts-commerce-to-pilot.html), verbatim except for:
 // - the byline's "Updated" date, filled from the registry's updatedAt ({{UPDATED}});
-// - real hrefs on the Niyam link and the Related links. The source listed "starting from
+// - real hrefs on the Niyam link and the Related links (plus the Computer Number guide, 26 Dec 2026). The source listed "starting from
 //   scratch" and "CPL roadmap" separately; they are one guide on the site (cpl-roadmap-india),
 //   so it is listed once;
 // - the CTA: signup, then /subjects ({{CTA_HREF}}), tracked as data-cta="arts-guide".
@@ -119,6 +119,7 @@ export const ARTICLE_HTML = String.raw`
     <li><a href="/guides/dgca-exam-guides/bharatiya-vayuyan-niyam-2026">Bharatiya Vayuyan Niyam 2026: what pilots and DGCA students need to know</a></li>
     <li><a href="/guides/become-a-pilot/cpl-roadmap-india">How to become a pilot in India, starting from scratch</a></li>
     <li><a href="/guides/dgca-exam-guides/dgca-exam-dates">DGCA exam dates: next sessions, portal windows and centres</a></li>
+    <li><a href="/guides/dgca-exam-guides/dgca-computer-number">DGCA Computer Number: how to apply on Pariksha</a></li>
   </ul>
 
   <div class="cta-block">

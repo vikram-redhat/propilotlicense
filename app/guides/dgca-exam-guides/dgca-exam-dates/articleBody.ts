@@ -17,8 +17,11 @@
 // - {{NEXT_REGULAR}}: the first sentence of the first FAQ answer, naming the next regular session;
 // - {{TOP_CTA}}: "Sitting <next regular session>? Practise your papers free" (data-cta="exam-dates-top");
 // - {{LATEST_RESULTS}}: a line under the next-exams table linking to the results guide.
-// Real hrefs on the Related links and the CTA (data-cta="exam-dates-page"). The source's
-// comment about a fees row is left out: fees wait for Captain Panel confirmation.
+// - Fees row and the RTR fee line (26 Dec 2026): from DGCA's Flight Crew User Manual, Issue IV,
+//   September 2026, page 57;
+// - "How to apply" step 1 (26 Dec 2026): the Computer Number comes from Pariksha, not eGCA, and
+//   links to the Computer Number guide.
+// Real hrefs on the Related links and the CTA (data-cta="exam-dates-page").
 // The editorial content goes to the Captain Panel for review: don't edit it here.
 export const ARTICLE_HTML = String.raw`
   <div class="eyebrow">DGCA Exam Guides · Exams</div>
@@ -50,9 +53,11 @@ export const ARTICLE_HTML = String.raw`
       <tr><td>How often</td><td>4 a year (March, June, September, December in 2026)</td><td>8 a year</td></tr>
       <tr><td>Length</td><td>5 days</td><td>3 days</td></tr>
       <tr><td>Exam date</td><td>Fixed by DGCA</td><td>You choose a centre, date and time slot while seats last</td></tr>
+      <tr><td>Fee</td><td>₹2,500 per paper</td><td>₹5,000 per paper</td></tr>
       <tr><td>Papers</td><td colspan="2">The same DGCA papers and pass mark. Each session's notice lists the papers offered.</td></tr>
     </tbody>
   </table>
+  <p>RTR (Restricted) papers cost ₹2,000 each. The fees are from DGCA's Flight Crew User Manual (Issue IV, September 2026).</p>
 
   <h3>Which should you choose?</h3>
   <ul>
@@ -63,7 +68,7 @@ export const ARTICLE_HTML = String.raw`
 
   <h2>How to apply</h2>
   <ol>
-    <li><strong>Get your DGCA Computer Number</strong> through eGCA. You need it to log in to the Pariksha portal.</li>
+    <li><strong>Get your <a href="/guides/dgca-exam-guides/dgca-computer-number">DGCA Computer Number</a></strong> on the Pariksha portal. You need it to apply for exams.</li>
     <li><strong>Log in to <a href="https://pariksha.dgca.gov.in">pariksha.dgca.gov.in</a></strong> while the portal window for the session is open.</li>
     <li><strong>Choose the session and papers.</strong> For on-demand, also choose a centre, date and time slot. Popular centres fill quickly, so don't leave it to the last day.</li>
     <li><strong>Pay the fee</strong> online through Bharatkosh, in one go.</li>

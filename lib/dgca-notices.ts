@@ -1,6 +1,6 @@
 // The DGCA notice check (app/api/cron/dgca-notices, twice a day): reads the Pariksha home
 // page, lists its notices (the Pilot and AME notice boards, the portal-window banner, and the
-// Examinations menu's calendar links), and compares them with the last saved list in
+// Examinations menu's calendar links and its Flight Crew Manual link), and compares them with the last saved list in
 // dgca_notice_snapshots (scripts/migrate_dgca_notice_snapshots.sql). A new result notice on
 // the Pilot board is published to dgca_results (lib/dgca-results.ts); the email lists what
 // was published first, then the other new or changed notices, grouped by kind, so
@@ -60,10 +60,15 @@ export function parseNotices(page: string): Notice[] {
   }
   // Exam calendars, from the Examinations menu (so a new year's calendar is noticed).
   for (const n of links(html, 'menu')) if (/calendar/i.test(n.title)) notices.push(n)
+  // DGCA's Flight Crew User Manual: the Computer Number guide is written from it, so a new link
+  // (a new issue) is emailed once. The guide isn't changed automatically.
+  for (const n of links(html, 'menu')) if (isFlightCrewManual(n)) notices.push(n)
   // The same notice can be listed twice on one board: keep one.
   const seen = new Set<string>()
   return notices.filter(n => { const k = noticeKey(n); return seen.has(k) ? false : (seen.add(k), true) })
 }
+
+export const isFlightCrewManual = (n: Notice) => n.board === 'menu' && /flight\s*crew\s*manual/i.test(n.title)
 
 export function noticeKey(n: Notice): string {
   return `${n.board}|${n.url ?? n.title}`
@@ -75,8 +80,12 @@ export type Change = Notice & { change: 'new' | 'changed'; previousTitle?: strin
 // link, so a changed banner shows as new.
 export function diffNotices(previous: Notice[] | null, current: Notice[]): Change[] {
   const before = new Map((previous ?? []).map(n => [noticeKey(n), n]))
+  // The Flight Crew Manual link was added to the check on 26 Dec 2026: a baseline without it
+  // takes the current link silently, so only a later change is emailed.
+  const manualTracked = (previous ?? []).some(isFlightCrewManual)
   const changes: Change[] = []
   for (const n of current) {
+    if (isFlightCrewManual(n) && !manualTracked) continue
     const old = before.get(noticeKey(n))
     if (!old) changes.push({ ...n, change: 'new' })
     else if (old.title !== n.title) changes.push({ ...n, change: 'changed', previousTitle: old.title })
@@ -92,6 +101,7 @@ export const GROUPS = [
   'AME results (ignored, not published)',
   'FATA, FDEG, SFE and RTR-only results (ignored, not published)',
   'Calendars',
+  'Flight Crew Manual (the Computer Number guide is written from it: check the guide)',
   'Other',
 ] as const
 export type Group = (typeof GROUPS)[number]
@@ -99,6 +109,7 @@ export type Group = (typeof GROUPS)[number]
 export function groupOf(n: Notice): Group {
   const t = n.title
   if (/calendar/i.test(t)) return 'Calendars'
+  if (isFlightCrewManual(n)) return 'Flight Crew Manual (the Computer Number guide is written from it: check the guide)'
   if (isOtherExamResult(n)) return 'FATA, FDEG, SFE and RTR-only results (ignored, not published)'
   if (n.board === 'pilot' && /result/i.test(t)) return 'Results (pilot board)'
   if (n.board === 'ame' && /result/i.test(t)) return 'AME results (ignored, not published)'

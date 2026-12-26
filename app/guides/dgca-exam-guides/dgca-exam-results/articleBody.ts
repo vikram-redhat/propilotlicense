@@ -35,7 +35,7 @@ export const ARTICLE_HTML = String.raw`
   <ol>
     <li>Go to <a href="https://pariksha.dgca.gov.in">pariksha.dgca.gov.in</a>.</li>
     <li>Check the <strong>Notice Board – Pilot</strong> (or the table above) to see whether your session's results have been declared.</li>
-    <li>Log in with your DGCA Computer Number and password.</li>
+    <li>Log in with your <a href="/guides/dgca-exam-guides/dgca-computer-number">DGCA Computer Number</a> and password.</li>
     <li>Your result for each paper is in your candidate account.</li>
   </ol>
 
