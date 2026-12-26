@@ -1,4 +1,6 @@
 import Anthropic from '@anthropic-ai/sdk'
+import { callClaude } from '@/lib/ai/claude'
+import { generatorParams } from '@/lib/ai/params'
 import { createServiceClient } from '@/lib/supabase'
 import { isAdminRequest } from '@/lib/admin-auth'
 import { shuffleGeneratedQuestion } from '@/lib/option-shuffle'
@@ -8,7 +10,9 @@ export const maxDuration = 120
 // Bound the Claude call so a slow/overloaded request fails fast and cleanly
 // (returning a real error the client can show + retry) instead of hanging until
 // the connection is dropped and the browser reports "Failed to fetch".
-const client = new Anthropic({ timeout: 50_000, maxRetries: 1 })
+// Thinking (always on for the 5.6 models) makes calls slower, so the timeout sits inside the
+// route's 120 s limit with room to spare.
+const client = new Anthropic({ timeout: 100_000, maxRetries: 1 })
 
 export async function POST(req: Request) {
   if (!await isAdminRequest(req)) {
@@ -86,13 +90,9 @@ export async function POST(req: Request) {
     `"difficulty":"${difficulty}","citation_verified":${citationVerifiedValue}}`
 
   // ── Claude call (Anthropic API errors: rate limit, overload, timeout) ──
-  let response
+  let response, text
   try {
-    response = await client.messages.create({
-      model: 'claude-sonnet-4-6',
-      max_tokens: 4000,
-      messages: [{ role: 'user', content: prompt }],
-    })
+    ({ message: response, text } = await callClaude('generator', generatorParams(prompt), client))
   } catch (err) {
     const e = err as { status?: number; name?: string; message?: string }
     let error = 'Question generation failed — please retry'
@@ -104,7 +104,6 @@ export async function POST(req: Request) {
   }
 
   // ── Parse the model output (may be truncated if it hit the token limit) ──
-  const text = response.content[0]?.type === 'text' ? response.content[0].text : ''
   try {
     // The model favours B for the correct answer; shuffle each question's options so new
     // questions are spread evenly across A–D (lib/option-shuffle.ts).

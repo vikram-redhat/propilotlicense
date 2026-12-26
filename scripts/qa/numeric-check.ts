@@ -1,4 +1,4 @@
-// Recompute numerical questions in code. Claude Opus 5.5 sees the question and options (not the
+// Recompute numerical questions in code. The qaCalc model (lib/ai/models.ts) sees the question and options (not the
 // key or explanation), says whether the answer is a calculation, and writes it as arithmetic
 // expressions, one per accepted convention. This script evaluates them with a whitelisted
 // evaluator (lib.ts evalExpr) and compares with the options and the key.
@@ -6,9 +6,9 @@
 //   npx tsx scripts/qa/numeric-check.ts "Air Navigation" [--limit N]
 // Output: scripts/qa/out/numeric-<subject>.jsonl (resumable), then a summary on stdout.
 import fs from 'fs'
-import { activeBank, claude, cost, evalExpr, firstNumber, numericOptions, pool, textOf, type Q } from './lib'
+import { activeBank, claude, cost, evalExpr, firstNumber, logCall, MODELS, numericOptions, pool, textOf, type Q } from './lib'
 
-const MODEL = 'claude-opus-5-5'
+const MODEL = MODELS.qaCalc
 const subject = process.argv[2]
 const limit = process.argv.includes('--limit') ? Number(process.argv[process.argv.indexOf('--limit') + 1]) : Infinity
 const slug = subject.toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 40)
@@ -86,6 +86,7 @@ export function judge(q: Q, values: number[]): Pick<Res, 'verdict' | 'closest' |
       messages: [{ role: 'user', content: `Question: ${q.question_text}\n\n${q.options.map(o => `${o.l}. ${o.t}`).join('\n')}` }],
     })
     const usd = cost(MODEL, r.usage)
+    await logCall('numeric-check', r.model, r.usage)
     const key = q.options.find(o => o.c)!.l
     if (r.stop_reason === 'refusal') return { verdict: 'refused', key, computed: [], closest: [], keyedValue: null, quantity: '', note: '', variants: [], usd }
     const out = JSON.parse(textOf(r)) as { is_calculation: boolean; variants: { label: string; expression: string }[]; quantity: string; note: string }

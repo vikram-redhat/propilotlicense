@@ -1,4 +1,4 @@
-// Which option does each explanation support? Claude Opus 5.5 reads the question, the options
+// Which option does each explanation support? The qaCalc model (lib/ai/models.ts) reads the question, the options
 // and the explanation (not the key) and names the option the explanation argues for. A
 // mismatch with the keyed option means the key or the explanation is wrong. Uses the Message
 // Batches API (half price; results usually within an hour).
@@ -6,9 +6,9 @@
 //   npx tsx scripts/qa/explanation-check.ts submit [--ids file.json]   -> prints the batch id
 //   npx tsx scripts/qa/explanation-check.ts collect <batch-id>         -> scripts/qa/out/explanation-<id>.jsonl + summary
 import fs from 'fs'
-import { activeBank, claude, textOf, type Q } from './lib'
+import { activeBank, claude, cost, logCall, MODELS, textOf, type Q } from './lib'
 
-const MODEL = 'claude-opus-5-5'
+const MODEL = MODELS.qaCalc
 const SYSTEM = `You are given a multiple-choice exam question, its options, and an explanation written for the correct answer. The answer key is NOT given.
 Say which single option the explanation supports as correct, judging only from the explanation's text and reasoning (including any calculation it shows and the final value it reaches). If the explanation supports none of the options, or more than one equally, say so.`
 const SCHEMA = {
@@ -54,7 +54,8 @@ fs.mkdirSync('scripts/qa/out', { recursive: true })
       n++; if (bad) mismatch++
       fs.appendFileSync(out, JSON.stringify({ id: r.custom_id, subject: k.subject, key: k.key, supports: j.supports, reason: j.reason, mismatch: bad }) + '\n')
     }
-    // Batch price: half of $4 / $20 per million tokens.
-    console.log(JSON.stringify({ checked: n, mismatches: mismatch, failed, usd: +((inT * 2 + outT * 10) / 1e6).toFixed(2) }))
+    const usd = cost(MODEL, { input_tokens: inT, output_tokens: outT }, true)
+    await logCall('explanation-check', MODEL, { input_tokens: inT, output_tokens: outT }, true)
+    console.log(JSON.stringify({ checked: n, mismatches: mismatch, failed, usd: +usd.toFixed(2) }))
   }
 })()

@@ -1,4 +1,4 @@
-// Blind second answer: Claude Fable 5.2 answers each question without the key or explanation,
+// Blind second answer: a model answers each question without the key or explanation,
 // with two extra choices ("none of these is correct", "more than one is correct"). Any answer
 // other than the keyed letter is a disagreement to review.
 //
@@ -6,13 +6,13 @@
 //   npx tsx scripts/qa/blind-check.ts ids file.json   -> exactly these questions
 //   npx tsx scripts/qa/blind-check.ts replay blind-pilot-300.jsonl  -> the same questions as an earlier
 //     run, with the wording and keys they had then (scripts/qa/out/bank_snapshot_20261226.json)
-// --model <id> picks the answering model (default Claude Fable 5.2). Fable runs with the
-// server-side refusal fallback; other models run without one, so every answer is theirs.
+// --model <id> picks the answering model (default: qaBlind in lib/ai/models.ts). No refusal
+// fallback, so every answer is that model's.
 // Output: scripts/qa/out/blind-<run>.jsonl (resumable) and a summary with cost per question.
 import fs from 'fs'
-import { activeBank, claude, cost, numericOptions, pool, PRICE, textOf, type Q } from './lib'
+import { activeBank, claude, cost, logCall, MODELS, numericOptions, pool, PRICE, textOf, type Q } from './lib'
 
-const MODEL = process.argv.includes('--model') ? process.argv[process.argv.indexOf('--model') + 1] : 'claude-fable-5-2'
+const MODEL = process.argv.includes('--model') ? process.argv[process.argv.indexOf('--model') + 1] : MODELS.qaBlind
 const SYSTEM = `You are an experienced airline captain and DGCA ground instructor answering a DGCA (India) CPL/ATPL exam question. Work it out yourself; no answer key is given.
 Choose the single correct option. If no option is correct, answer E. If more than one option is fully correct as written, answer F. For a calculation, do it carefully with standard DGCA exam conventions (27 or 30 ft per hPa, ISA 15°C and 1.98 or 2°C per 1,000 ft, 120 ft per °C for density altitude) and choose the closest option only if it is close enough to be the intended answer.`
 const SCHEMA = {
@@ -40,7 +40,7 @@ function stratified(pool: Q[], n: number, r: () => number): Q[] {
   const [mode, arg] = process.argv.slice(2)
   let items: (Q & { kind: string })[]
   let run: string
-  const tag = MODEL === 'claude-fable-5-2' ? '' : `-${MODEL}`
+  const tag = `-${MODEL}`
   if (mode === 'replay') {
     const snap = new Map((JSON.parse(fs.readFileSync('scripts/qa/out/bank_snapshot_20261226.json', 'utf8')) as (Q & { options: { l: string; t: string; c: boolean }[] })[]).map(q => [q.id, q]))
     const prior = fs.readFileSync(`scripts/qa/out/${arg}`, 'utf8').split('\n').filter(Boolean).map(l => JSON.parse(l) as { id: string; kind: string })
@@ -69,10 +69,8 @@ function stratified(pool: Q[], n: number, r: () => number): Q[] {
       output_config: { effort: 'high' as const, format: { type: 'json_schema' as const, schema: SCHEMA } },
       messages: [{ role: 'user' as const, content: `${q.question_text}\n\n${q.options.map(o => `${o.l}. ${o.t}`).join('\n')}\nE. None of these is correct\nF. More than one option is correct` }],
     }
-    const r = (MODEL === 'claude-fable-5-2'
-      // @ts-expect-error: fallbacks is newer than the installed SDK's types
-      ? await claude.beta.messages.create({ ...params, betas: ['server-side-fallback-2026-07-01'], fallbacks: 'default' })
-      : await claude.messages.create(params)) as unknown as Parameters<typeof textOf>[0]
+    const r = await claude.messages.create(params)
+    await logCall('blind-check', r.model, r.usage)
     const key = q.options.find(o => o.c)!.l
     const usd = cost(PRICE[r.model] ? r.model : MODEL, r.usage)
     if (r.stop_reason === 'refusal') return { subject: q.subject, kind: q.kind, key, answer: 'refused', agree: false, usd, model: r.model }

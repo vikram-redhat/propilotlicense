@@ -1,17 +1,19 @@
 import Anthropic from '@anthropic-ai/sdk'
 import { evalExpr, judgeCalculation, type Opt } from '@/lib/qa/expr'
+import { callClaude } from '@/lib/ai/claude'
+import { MODELS } from '@/lib/ai/models'
 
 // The gate a generated question must pass before it goes live (rule from 26 Dec 2026):
-// 1. Blind second answer: Claude Fable 5.2 answers without the key or explanation, and may say
+// 1. Blind second answer: the qaBlind model (lib/ai/models.ts) answers without the key or explanation, and may say
 //    "none of these" or "more than one". It must pick the keyed option.
-// 2. Calculation check: if the answer is a calculation, Claude Opus 5.5 writes it as arithmetic
+// 2. Calculation check: if the answer is a calculation, a model writes it as arithmetic
 //    (one expression per accepted convention) and lib/qa/expr.ts evaluates it. The keyed option
-//    must be the closest, within 1° (temperatures) or 3%.
+//    must be the closest, within 1° (temperatures) or 3%. (Calculation model: qaCalc.)
 // Anything that can't be verified (refusal, unreadable answer, expression that won't evaluate)
 // fails, so the question waits for a person.
 
-export const BLIND_MODEL = 'claude-fable-5-2'
-export const CALC_MODEL = 'claude-opus-5-5'
+export const BLIND_MODEL = MODELS.qaBlind
+export const CALC_MODEL = MODELS.qaCalc
 
 export const BLIND_SYSTEM = `You are an experienced airline captain and DGCA ground instructor answering a DGCA (India) CPL/ATPL exam question. Work it out yourself; no answer key is given.
 Choose the single correct option. If no option is correct, answer E. If more than one option is fully correct as written, answer F. For a calculation, do it carefully with standard DGCA exam conventions (27 or 30 ft per hPa, ISA 15°C and 1.98 or 2°C per 1,000 ft, 120 ft per °C for density altitude) and choose the closest option only if it is close enough to be the intended answer.`
@@ -59,7 +61,6 @@ export type QaResult = {
   calc: { verdict: string; computed: number[]; closest: string[]; variants: { label: string; expression: string }[]; note: string } | null
 }
 
-const text = (m: Anthropic.Message) => m.content.filter((b): b is Anthropic.TextBlock => b.type === 'text').map(b => b.text).join('')
 const numeric = (q: QaQuestion) => q.options.filter(o => /\d/.test(o.t)).length >= 3
 
 export async function runQa(q: QaQuestion, client = new Anthropic({ maxRetries: 3 })): Promise<QaResult> {
@@ -70,28 +71,24 @@ export async function runQa(q: QaQuestion, client = new Anthropic({ maxRetries: 
   const listing = q.options.map(o => `${o.l}. ${o.t}`).join('\n')
 
   const [blindRes, calcRes] = await Promise.all([
-    client.beta.messages.create({
-      model: BLIND_MODEL, max_tokens: 16000, system: BLIND_SYSTEM,
-      // Server-side fallback if Fable declines; the serving model is recorded.
-      betas: ['server-side-fallback-2026-07-01'],
-      // @ts-expect-error: newer than the installed SDK's types
-      fallbacks: 'default',
+    callClaude('qaBlind', {
+      max_tokens: 16000, system: BLIND_SYSTEM,
       output_config: { effort: 'high', format: { type: 'json_schema', schema: BLIND_SCHEMA } },
       messages: [{ role: 'user', content: `${q.question_text}\n\n${listing}\nE. None of these is correct\nF. More than one option is correct` }],
-    }) as unknown as Promise<Anthropic.Message>,
+    }, client),
     numeric(q)
-      ? client.messages.create({
-          model: CALC_MODEL, max_tokens: 16000, system: CALC_SYSTEM,
+      ? callClaude('qaCalc', {
+          max_tokens: 16000, system: CALC_SYSTEM,
           output_config: { effort: 'high', format: { type: 'json_schema', schema: CALC_SCHEMA } },
           messages: [{ role: 'user', content: `Question: ${q.question_text}\n\n${listing}` }],
-        })
+        }, client)
       : Promise.resolve(null),
   ])
 
-  let blind: QaResult['blind'] = { answer: 'unknown', model: blindRes.model }
-  if (blindRes.stop_reason === 'refusal') reasons.push('the blind answer was refused')
+  let blind: QaResult['blind'] = { answer: 'unknown', model: blindRes.message.model }
+  if (blindRes.message.stop_reason === 'refusal') reasons.push('the blind answer was refused')
   else {
-    try { blind = { ...(JSON.parse(text(blindRes)) as { answer: string; confidence: string; reason: string }), model: blindRes.model } }
+    try { blind = { ...(JSON.parse(blindRes.text) as { answer: string; confidence: string; reason: string }), model: blindRes.message.model } }
     catch { reasons.push('the blind answer could not be read') }
     if (blind.answer === 'E') reasons.push(`blind answer: none of the options is correct (${blind.reason ?? ''})`)
     else if (blind.answer === 'F') reasons.push(`blind answer: more than one option is correct (${blind.reason ?? ''})`)
@@ -100,10 +97,10 @@ export async function runQa(q: QaQuestion, client = new Anthropic({ maxRetries: 
 
   let calc: QaResult['calc'] = null
   if (calcRes) {
-    if (calcRes.stop_reason === 'refusal') reasons.push('the calculation check was refused')
+    if (calcRes.message.stop_reason === 'refusal') reasons.push('the calculation check was refused')
     else {
       try {
-        const out = JSON.parse(text(calcRes)) as { is_calculation: boolean; variants: { label: string; expression: string }[]; note: string }
+        const out = JSON.parse(calcRes.text) as { is_calculation: boolean; variants: { label: string; expression: string }[]; note: string }
         if (out.is_calculation) {
           const computed: number[] = []
           for (const v of out.variants) { try { const x = evalExpr(v.expression); if (Number.isFinite(x)) computed.push(x) } catch { /* counted below */ } }

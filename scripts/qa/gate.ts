@@ -2,7 +2,7 @@
 // /api/admin/questions/[id]/qa does: record question_qa and activate only on a pass.
 //   node --import tsx scripts/qa/gate.ts ids.json
 import fs from 'fs'
-import { db, questionsByIds, PRICE } from './lib'
+import { db, questionsByIds } from './lib'
 import { runQa } from '../../lib/qa/check'
 ;(async () => {
   const sb = db()

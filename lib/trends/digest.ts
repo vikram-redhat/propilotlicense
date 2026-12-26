@@ -5,6 +5,8 @@ import { dedupeStories, fetchNews, fetchOfficial, KNOWN_BLOCKED, run, sitePages,
 import { signalOf, suggest, type Suggestion, type SuggestResult } from './suggest'
 import { ignoreLink } from './ignore'
 import { TRENDS_URL, unsentTrends, type StoredTrend } from './google-trends'
+import { monthlyApiSpend } from '@/lib/ai/claude'
+import { MODELS } from '@/lib/ai/models'
 
 // The weekly trend digest (run by app/api/cron/trends): what students are starting to search for
 // and what's changing at DGCA and the ministry, each with a suggested page to write or update.
@@ -86,8 +88,12 @@ export async function buildDigest(db: SupabaseClient): Promise<Digest> {
   const lastFailed = new Set(((last?.[0]?.sources ?? []) as SourceReport[]).filter(s => !s.ok).map(s => s.name))
   const failingTwice = sources.filter(s => !s.ok && lastFailed.has(s.name)).map(s => s.name)
 
+  // One line on this month's Claude API spend (lib/ai/claude.ts logs every call).
+  const spend = await monthlyApiSpend()
+  const spendLine = spend ? `Claude API spend this month: $${spend.usd.toFixed(2)} across ${spend.calls} calls.` : 'Claude API spend this month: not available (has scripts/migrate_api_usage_20261226.sql been run?).'
+
   const digest = render({
-    sources, failingTwice, result, tables, gsc, trends,
+    sources, failingTwice, result, tables, gsc, trends, spendLine,
     official: keptItems.filter(i => i.source !== 'news'), news: keptItems.filter(i => i.source === 'news'),
     topicById: new Map(topicCands.map(c => [c.id, c.t])), itemById: new Map(itemCands.map(c => [c.id, c.i])),
   })
@@ -129,7 +135,7 @@ function actionText(s: Suggestion): string {
 }
 
 function render(o: {
-  sources: SourceReport[]; failingTwice: string[]; result: SuggestResult; tables: Record<Kind, Topic[]>; gsc: GscResult | null
+  sources: SourceReport[]; failingTwice: string[]; result: SuggestResult; tables: Record<Kind, Topic[]>; gsc: GscResult | null; spendLine: string
   official: Item[]; news: Item[]; trends: StoredTrend[]; topicById: Map<string, Topic>; itemById: Map<string, Item>
 }): { subject: string; text: string; html: string } {
   const n = o.result.suggestions.length
@@ -153,13 +159,13 @@ function render(o: {
   const order = (n: string) => n === 'Search Console' ? 0 : n.startsWith('Our pages') ? 1 : n.startsWith('Google News') ? 3 : 2
   const sourceLines = [...o.sources].sort((a, b) => order(a.name) - order(b.name) || a.name.localeCompare(b.name)).map(s => `${s.ok ? '✓' : '✗'} ${s.name}: ${s.ok ? `${s.fetched} fetched${s.error ? ` (${s.error})` : ''}` : `failed (${s.error})`}${s.blocked.length ? `, blocked: ${s.blocked.join(' ')}` : ''}`)
   sourceLines.push(...KNOWN_BLOCKED.map(b => `– Not fetched: ${b}`))
-  const methodLine = o.result.method === 'claude' ? 'Relevance and suggestions: Claude (Haiku).' : 'Relevance and suggestions: keyword rules (no Anthropic key, or Claude failed).'
+  const methodLine = o.result.method === 'claude' ? `Relevance and suggestions: Claude (${MODELS.digest}).` : 'Relevance and suggestions: keyword rules (no Anthropic key, or Claude failed).'
   const range = o.gsc ? `Search Console: ${o.gsc.range.week[0]} to ${o.gsc.range.week[1]}, compared with ${o.gsc.range.prior[0]} to ${o.gsc.range.prior[1]}.` : ''
 
   if (nothing) {
     const subject = 'ProPilotLicence trends: nothing new this week'
-    const text = [...warn, 'Nothing new this week.', '', range, methodLine, ...sourceLines].filter(Boolean).join('\n')
-    const html = `<div style="font-family:system-ui,sans-serif;font-size:14px;color:#1e293b">${warn.map(w => `<p style="color:#b91c1c"><b>${esc(w)}</b></p>`).join('')}<p>Nothing new this week.</p><p style="color:#64748b;font-size:12px">${esc(range)}<br>${esc(methodLine)}<br>${sourceLines.map(esc).join('<br>')}</p></div>`
+    const text = [...warn, 'Nothing new this week.', '', range, methodLine, o.spendLine, ...sourceLines].filter(Boolean).join('\n')
+    const html = `<div style="font-family:system-ui,sans-serif;font-size:14px;color:#1e293b">${warn.map(w => `<p style="color:#b91c1c"><b>${esc(w)}</b></p>`).join('')}<p>Nothing new this week.</p><p style="color:#64748b;font-size:12px">${esc(range)}<br>${esc(methodLine)}<br>${esc(o.spendLine)}<br>${sourceLines.map(esc).join('<br>')}</p></div>`
     return { subject, text, html }
   }
 
@@ -184,7 +190,7 @@ function render(o: {
   T.push('', `OFFICIAL (${o.official.length})`, ...o.official.map(i => `- ${when(i)} · ${i.publisher ?? ''}: ${i.title}\n  ${i.url}\n  Ignore: ${ign([itemFp(i)])}`))
   T.push('', `NEWS (${o.news.length})`, ...o.news.map(i => `- ${when(i)} · ${i.publisher ?? ''}: ${i.title}\n  ${i.url}\n  Ignore: ${ign([itemFp(i)])}`))
   T.push('', `GOOGLE TRENDS, INDIA (${o.trends.length})`, ...o.trends.map(t => `- ${ist(t.published_at)} · ${t.title}${t.data.traffic ? ` (${t.data.traffic} searches)` : ''}${t.data.urgent ? ' [emailed same day]' : ''}${t.data.news.slice(0, 2).map(x => `\n  ${x.source}: ${x.title}\n  ${x.url}`).join('')}\n  Ignore: ${ign([t.fingerprint])}`))
-  T.push('', range, methodLine, ...sourceLines, '', 'Nothing here is published. Already-sent items are left out of later digests.')
+  T.push('', range, methodLine, o.spendLine, ...sourceLines, '', 'Nothing here is published. Already-sent items are left out of later digests.')
 
   // HTML
   const h = (s: string) => `<h3 style="margin:24px 0 8px;font-size:15px">${s}</h3>`
@@ -199,7 +205,7 @@ ${(Object.keys(KIND_LABEL) as Kind[]).map(k => `${h(`Search Console: ${KIND_LABE
 ${h(`Official (${o.official.length})`)}${itemList(o.official)}
 ${h(`News (${o.news.length})`)}${itemList(o.news)}
 ${h(`Google Trends, India (${o.trends.length})`)}${o.trends.length ? `<ul style="padding-left:18px">${o.trends.map(t => `<li style="margin-bottom:6px">${esc(ist(t.published_at))} · <b>${esc(t.title)}</b>${t.data.traffic ? ` <span style="color:#64748b">(${esc(t.data.traffic)} searches)</span>` : ''}${t.data.urgent ? ' <span style="color:#b91c1c;font-size:12px">emailed same day</span>' : ''}${ignA([t.fingerprint])}${t.data.news.slice(0, 2).map(x => `<br><span style="font-size:13px">${esc(x.source)}: ${a(x.url, x.title)}</span>`).join('')}</li>`).join('')}</ul>` : `<p style="color:#64748b">None matched this week. ${a(TRENDS_URL, 'Source')}</p>`}
-<p style="color:#64748b;font-size:12px;margin-top:24px">${esc(range)}<br>${esc(methodLine)}<br>${sourceLines.map(esc).join('<br>')}<br>Nothing here is published. Already-sent items are left out of later digests; Ignore keeps an item out for good (it asks you to confirm; links last 60 days). ${a(SITE, 'propilotlicence.com')}</p>
+<p style="color:#64748b;font-size:12px;margin-top:24px">${esc(range)}<br>${esc(methodLine)}<br>${esc(o.spendLine)}<br>${sourceLines.map(esc).join('<br>')}<br>Nothing here is published. Already-sent items are left out of later digests; Ignore keeps an item out for good (it asks you to confirm; links last 60 days). ${a(SITE, 'propilotlicence.com')}</p>
 </div>`
   return { subject, text: T.join('\n'), html }
 }

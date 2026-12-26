@@ -1,4 +1,4 @@
-import { unstable_cache } from 'next/cache'
+import { revalidatePath, revalidateTag, unstable_cache } from 'next/cache'
 import { getBookBySlug } from '@/lib/books'
 import { countChapterQuestions } from '@/lib/chapter-question-counts'
 import { createServiceClient } from '@/lib/supabase'
@@ -6,6 +6,20 @@ import { SUBJECTS } from '@/lib/subjects'
 import { isSyllabusBook, SYLLABUS_BOOK_IDS } from '@/lib/syllabus'
 import { NEW_RULES_BOOK_ID, NEW_RULES_REF_PREFIX } from '@/lib/new-rules'
 import { withActiveQuestions } from '@/lib/active-books'
+
+// Every count cache carries this tag, so refreshCountPages() can update them on demand
+// (after a bulk change to the question bank) instead of waiting for the hourly refresh.
+export const COUNTS_TAG = 'live-counts'
+export function refreshCountPages() {
+  revalidateTag(COUNTS_TAG, { expire: 0 })
+  revalidatePath('/')
+  revalidatePath('/subjects')
+  revalidatePath('/[licence]', 'page')
+  revalidatePath('/books/[book]', 'page')
+  revalidatePath('/books/[book]/[chapter]', 'page')
+  revalidatePath('/questions', 'page')
+  revalidatePath('/questions/[subject]', 'page')
+}
 
 // Live question counts for page copy, so no page carries a hand-typed total.
 //
@@ -28,7 +42,7 @@ export const subjectQuestionCounts = unstable_cache(async (): Promise<SubjectCou
     if (counts[i].error) throw new Error(`Subject counts: ${counts[i].error!.message}`)
     return { ...s, count: counts[i].count ?? 0 }
   })
-}, ['subject-question-counts'], { revalidate: 3600 })
+}, ['subject-question-counts', '2026-12-26'], { revalidate: 3600, tags: [COUNTS_TAG] })
 
 // Source books with active questions (lib/active-books.ts): the practice picker's book list
 // (through /api/books/active), the licence hub's per-subject "N books" and the homepage's
@@ -38,7 +52,7 @@ export const activeBooks = unstable_cache(async (): Promise<{ id: string; subjec
   const { data: books, error } = await supabase.from('source_books').select('id, subject_id')
   if (error) throw new Error(`Active books: ${error.message}`)
   return withActiveQuestions(supabase, books)
-}, ['active-books', ...SYLLABUS_BOOK_IDS], { revalidate: 3600 })
+}, ['active-books', '2026-12-26', ...SYLLABUS_BOOK_IDS], { revalidate: 3600, tags: [COUNTS_TAG] })
 
 export async function activeBookCounts(): Promise<Record<string, number>> {
   const counts: Record<string, number> = {}
@@ -70,7 +84,7 @@ export const bookQuestionTotal = unstable_cache(async (slug: string): Promise<nu
     .eq('active', true).eq('source_book_id', bookId)
   if (error) throw new Error(`Question count for ${slug}: ${error.message}`)
   return count ?? 0
-}, ['book-question-total', ...SYLLABUS_BOOK_IDS], { revalidate: 3600 })
+}, ['book-question-total', '2026-12-26', ...SYLLABUS_BOOK_IDS], { revalidate: 3600, tags: [COUNTS_TAG] })
 
 // One chapter of a book, found by its chapter record (numbers can change when a book's
 // chapters are corrected): its current number, for the practice link and page text, and
@@ -91,9 +105,9 @@ export const bookChapterPractice = unstable_cache(async (slug: string, chapterId
     subjectId: bookRes.data.subject_id, bookId, chapterIds: [chapterId],
   })
   return { number: chapterRes.data.chapter_number, questions: counts[chapterId] ?? 0 }
-  // The key's date part was changed on 2026-11-16 so the deploy dropped entries cached before
-  // RK Bali's chapters were renumbered (Human Performance 22 -> 23); change it again to do the same.
-}, ['book-chapter-practice', '2026-11-16', ...SYLLABUS_BOOK_IDS], { revalidate: 3600 })
+  // The key's date part drops entries cached under the old key on deploy (changed 2026-11-16 for
+  // RK Bali's renumbering, 2026-12-26 when the counts got their tag); change it again to do the same.
+}, ['book-chapter-practice', '2026-12-26', ...SYLLABUS_BOOK_IDS], { revalidate: 3600, tags: [COUNTS_TAG] })
 
 // The five CPL theory subjects (lib/subjects.ts). subjects.licence_types can't be used:
 // every subject, A320 included, is tagged CPL and ATPL.
@@ -115,9 +129,9 @@ export function roundedTotal(n: number): string {
   return `${(Math.floor(n / 1000) * 1000).toLocaleString('en-US')}+`
 }
 
-// Snapshot (2026-11-08) used only when there is no cached value and the database is down,
-// so a per-request page still renders instead of erroring.
-const SNAPSHOT = { all: 14387, cpl: 12698, a320: 1687 }
+// Snapshot (2026-12-26, after the question audit) used only when there is no cached value and
+// the database is down, so a per-request page still renders instead of erroring.
+const SNAPSHOT = { all: 13614, cpl: 12204, a320: 1410 }
 
 export async function questionTotalsOrFallback() {
   try {
@@ -152,4 +166,4 @@ export const newRulesQuestionCount = unstable_cache(async (): Promise<number> =>
     .eq('active', true).eq('source_book_id', NEW_RULES_BOOK_ID).like('external_ref', `${NEW_RULES_REF_PREFIX}%`)
   if (error) throw new Error(`New rules question count: ${error.message}`)
   return count ?? 0
-}, ['new-rules-question-count'], { revalidate: 3600 })
+}, ['new-rules-question-count', '2026-12-26'], { revalidate: 3600, tags: [COUNTS_TAG] })

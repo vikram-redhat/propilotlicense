@@ -7,7 +7,7 @@ import { buildDigest } from '@/lib/trends/digest'
 // "Authorization: Bearer <CRON_SECRET>", and the same header runs it by hand.
 // ?dry=1 returns the email it would send, as JSON, without sending or saving anything.
 export const dynamic = 'force-dynamic'
-export const maxDuration = 60
+export const maxDuration = 300
 
 export async function GET(req: Request) {
   const secret = process.env.CRON_SECRET

@@ -1,4 +1,5 @@
 import { revalidatePath, revalidateTag, unstable_cache } from 'next/cache'
+import { refreshCountPages } from '@/lib/live-counts'
 import { createServiceClient } from '@/lib/supabase'
 import { HUMAN_PERFORMANCE } from '@/lib/human-performance'
 
@@ -117,4 +118,6 @@ export function revalidateSamplePages() {
   revalidatePath('/books/rk-bali-air-regulations')
   revalidatePath('/books/ic-joshi-aviation-meteorology')
   revalidatePath('/sitemap.xml')
+  // Question counts change with the same reviews and takedowns.
+  refreshCountPages()
 }

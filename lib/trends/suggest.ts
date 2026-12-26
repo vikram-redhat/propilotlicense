@@ -1,9 +1,10 @@
 import Anthropic from '@anthropic-ai/sdk'
+import { callClaude } from '@/lib/ai/claude'
 import type { Topic } from './gsc'
 import type { Item, Page } from './sources'
 
 // Relevance filter and suggested actions for the weekly digest. With ANTHROPIC_API_KEY, a small
-// model (Haiku) does both; without it, keyword rules. It only suggests: nothing is written or
+// model (lib/ai/models.ts, digest) does both; without it, keyword rules. It only suggests: nothing is written or
 // published from here.
 
 export type Suggestion = {
@@ -95,16 +96,15 @@ export async function suggest(topics: { id: string; t: Topic }[], items: { id: s
     ...items.map(({ id, i }) => `${id} | ${i.source} | ${i.publisher ?? ''} | ${i.publishedAt ? `${i.source === 'dgca' ? '' : 'seen in news '}${i.publishedAt.slice(0, 10)}` : ''} | ${i.title}${i.summary ? ` | ${i.summary.slice(0, 200)}` : ''}`),
   ].join('\n')
   try {
-    const client = new Anthropic({ timeout: 45_000, maxRetries: 1 })
-    const res = await client.messages.create({
-      model: 'claude-haiku-5-5',
-      max_tokens: 4000,
+    // Model from lib/ai/models.ts (digest). It always thinks, and thinking counts towards
+    // max_tokens, so the limit leaves room for it.
+    const { message: res, text } = await callClaude('digest', {
+      max_tokens: 16000,
       system: SYSTEM,
       messages: [{ role: 'user', content: input }],
-      output_config: { format: { type: 'json_schema', schema: SCHEMA as unknown as Record<string, unknown> } },
-    })
+      output_config: { effort: 'medium', format: { type: 'json_schema', schema: SCHEMA as unknown as Record<string, unknown> } },
+    }, new Anthropic({ timeout: 200_000, maxRetries: 1 }))
     if (res.stop_reason !== 'end_turn') throw new Error(`stopped: ${res.stop_reason}`)
-    const text = res.content.find(b => b.type === 'text')?.text ?? ''
     const out = JSON.parse(text) as { relevant_item_ids: string[]; suggestions: { based_on: string[]; signal: string; action: Suggestion['action']; working_title: string; page_path: string; section: string; why: string }[] }
     const ids = new Set([...topics.map(t => t.id), ...items.map(i => i.id)])
     return {

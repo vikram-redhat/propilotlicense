@@ -1,10 +1,9 @@
-import Anthropic from '@anthropic-ai/sdk'
+import { callClaude } from '@/lib/ai/claude'
+import { bookCheckParams } from '@/lib/ai/params'
 import { createAuthClient } from '@/lib/supabase-server'
 import { isAdminUser } from '@/lib/roles'
 
-export const maxDuration = 30
-
-const client = new Anthropic()
+export const maxDuration = 60
 
 export async function POST(req: Request) {
   const authClient = await createAuthClient()
@@ -21,21 +20,8 @@ export async function POST(req: Request) {
   // Only run the depth check to surface the amber advisory for obscure books.
 
   // Depth check
-  const depthRes = await client.messages.create({
-    model: 'claude-sonnet-4-6',
-    max_tokens: 10,
-    messages: [{
-      role: 'user',
-      content:
-        `The book "${bookTitle}" by ${bookAuthor} is a DGCA-prescribed aviation training textbook for ${subject}. ` +
-        `How well do you know the specific contents, chapter structure, and page layout of this edition? ` +
-        `Reply with only: WELL, PARTIALLY, or NOT WELL.`,
-    }],
-  })
-
-  const depthText = depthRes.content[0].type === 'text'
-    ? depthRes.content[0].text.trim().toUpperCase()
-    : 'NOT WELL'
+  const { text } = await callClaude('bookChecker', bookCheckParams(bookTitle, bookAuthor ?? null, subject))
+  const depthText = text.trim().toUpperCase() || 'NOT WELL'
 
   const familiarity: 'WELL' | 'PARTIALLY' | 'NOT WELL' =
     depthText.includes('NOT WELL') ? 'NOT WELL' :

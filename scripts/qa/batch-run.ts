@@ -14,7 +14,7 @@
 //          (key, explanation, the blind answer and its reasoning).
 import fs from 'fs'
 import Anthropic from '@anthropic-ai/sdk'
-import { activeBank, claude, cost, questionsByIds, textOf, type Q } from './lib'
+import { activeBank, claude, cost, logCall, questionsByIds, textOf, type Q } from './lib'
 import { rulesExcerpts, RULES_NOTE } from './rules'
 
 const arg = (k: string, d?: string) => process.argv.includes(k) ? process.argv[process.argv.indexOf(k) + 1] : d
@@ -97,11 +97,11 @@ for (const sig of ['SIGTERM', 'SIGINT', 'SIGHUP'] as const) process.on(sig, () =
       if (b.processing_status === 'ended') break
       await sleep(30_000)
     }
-    let usd = 0
+    let usd = 0, inTok = 0, outTok = 0
     for await (const r of await claude.messages.batches.results(entry.batch)) {
       if (r.result.type !== 'succeeded') { fs.appendFileSync(OUT, JSON.stringify({ id: r.custom_id, error: r.result.type }) + '\n'); continue }
       const m = r.result.message as Anthropic.Message
-      const u = cost(MODEL, m.usage, true); usd += u
+      const u = cost(MODEL, m.usage, true); usd += u; inTok += m.usage.input_tokens; outTok += m.usage.output_tokens
       const q = byId.get(r.custom_id)
       // Taken offline since it was sent, or an Air Regulations result sent without the rules text.
       if (!q || (!entry.rules && q.subject === AR)) { fs.appendFileSync(OUT, JSON.stringify({ id: r.custom_id, superseded: true, usd: u }) + '\n'); continue }
@@ -113,6 +113,7 @@ for (const sig of ['SIGTERM', 'SIGINT', 'SIGHUP'] as const) process.on(sig, () =
         ? { id: r.custom_id, subject: q.subject, key, answer: j.answer, confidence: j.confidence, reason: j.reason, agree: j.answer === key, ...(j.answer === 'G' ? { needsLaw: true } : {}), usd: u }
         : { id: r.custom_id, subject: q.subject, key, ...j, usd: u }) + '\n')
     }
+    await logCall(`batch:${RUN}`, MODEL, { input_tokens: inTok, output_tokens: outTok }, true)
     entry.usd = usd; state.spent = state.submitted.reduce((a, s) => a + (s.usd ?? 0), 0); save()
     console.error(`collected ${entry.batch}: ${entry.ids.length} questions, $${usd.toFixed(2)}; total $${state.spent.toFixed(2)}`)
   }

@@ -50,7 +50,7 @@ const loadChapterRows = unstable_cache(async (): Promise<Omit<SyllabusChapter, '
     topics: c.syllabus_topics ?? null,
     questions: counts[c.id] ?? 0,
   }))
-}, ['ic-joshi-syllabus'], { revalidate: 3600 })
+}, ['ic-joshi-syllabus', '2026-12-26'], { revalidate: 3600, tags: ['live-counts'] })
 
 // "1 to 7, 13 and 21": runs of three or more collapse to "a to b".
 export function chapterList(numbers: number[]): string {
