@@ -4,15 +4,17 @@
 // pessimistic estimate for that chunk stays under the cap. State is saved after every step, so
 // a rerun resumes.
 //
-//   npx tsx scripts/qa/batch-run.ts blind   --model claude-sonnet-5-6 --cap 50 [--chunk 2500] [--est 0.0031]
-//   npx tsx scripts/qa/batch-run.ts resolve --model claude-opus-5-6   --cap 15 --from <blind run name>
+//   node --import tsx scripts/qa/batch-run.ts blind   --model claude-sonnet-5-6 --cap 50 [--chunk 2500] [--est 0.0031] [--exclude-subject "Air Regulations"]
+//   node --import tsx scripts/qa/batch-run.ts resolve --model claude-opus-5-6   --cap 15 --ids <file.json> --from <blind run name>
+// Run it with node --import tsx (one process, no npx/tsx wrapper). It writes its PID to
+// scripts/qa/out/<run>.pid; stop it with: kill $(cat scripts/qa/out/<run>.pid)
 //
 // blind:   answers every active question without the key (as blind-check.ts).
 // resolve: for each question the blind run disputed, judges the key with everything in view
 //          (key, explanation, the blind answer and its reasoning).
 import fs from 'fs'
 import Anthropic from '@anthropic-ai/sdk'
-import { activeBank, claude, cost, textOf, type Q } from './lib'
+import { activeBank, claude, cost, questionsByIds, textOf, type Q } from './lib'
 import { rulesExcerpts, RULES_NOTE } from './rules'
 
 const arg = (k: string, d?: string) => process.argv.includes(k) ? process.argv[process.argv.indexOf(k) + 1] : d
@@ -52,11 +54,23 @@ function request(q: Q, prior?: { answer: string; reason: string }) {
 }
 
 const sleep = (ms: number) => new Promise(r => setTimeout(r, ms))
+const PIDFILE = `scripts/qa/out/${RUN}.pid`
+if (fs.existsSync(PIDFILE)) { const old = Number(fs.readFileSync(PIDFILE, 'utf8')); try { process.kill(old, 0); throw new Error(`already running as PID ${old}`) } catch (e) { if (String(e).includes('already running')) throw e } }
+fs.writeFileSync(PIDFILE, String(process.pid))
+const cleanup = () => { try { fs.unlinkSync(PIDFILE) } catch { /* gone */ } }
+process.on('exit', cleanup)
+for (const sig of ['SIGTERM', 'SIGINT', 'SIGHUP'] as const) process.on(sig, () => { console.error(`stopped by ${sig}; state saved, rerun to resume`); process.exit(130) })
 
 ;(async () => {
   const state: State = fs.existsSync(STATE) ? JSON.parse(fs.readFileSync(STATE, 'utf8')) : { submitted: [], spent: 0 }
   const save = () => fs.writeFileSync(STATE, JSON.stringify(state, null, 1))
-  const bank = (await activeBank()).filter(q => q.options.length === 4 && q.options.filter(o => o.c).length === 1)
+  const exclude = arg('--exclude-subject')
+  const only = arg('--only-ids')
+  let bank = mode === 'resolve'
+    ? await questionsByIds(JSON.parse(fs.readFileSync(arg('--ids')!, 'utf8')))
+    : (await activeBank()).filter(q => q.options.length === 4 && q.options.filter(o => o.c).length === 1)
+  if (exclude) bank = bank.filter(q => q.subject !== exclude)
+  if (only) { const keep = new Set(JSON.parse(fs.readFileSync(only, 'utf8')) as string[]); bank = bank.filter(q => keep.has(q.id)) }
   const byId = new Map(bank.map(q => [q.id, q]))
 
   let items: { q: Q; prior?: { answer: string; reason: string } }[]

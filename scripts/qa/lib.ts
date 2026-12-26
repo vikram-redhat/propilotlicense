@@ -32,6 +32,24 @@ export async function activeBank(): Promise<Q[]> {
   return qs.map(q => ({ id: q.id, subject: sn[q.subject_id], question_text: q.question_text, explanation: q.explanation, last_reviewed_at: q.last_reviewed_at, options: (by.get(q.id) ?? []).sort((a, b) => a.l.localeCompare(b.l)) }))
 }
 
+// Specific questions, active or not (e.g. ones taken offline for review).
+export async function questionsByIds(ids: string[]): Promise<Q[]> {
+  const sb = db()
+  const { data: subs } = await sb.from('subjects').select('id, name')
+  const sn = Object.fromEntries((subs ?? []).map(s => [s.id, s.name]))
+  const out: Q[] = []
+  for (let i = 0; i < ids.length; i += 150) {
+    const part = ids.slice(i, i + 150)
+    const [{ data: qs, error }, { data: os, error: oe }] = await Promise.all([
+      sb.from('questions').select('id, subject_id, question_text, explanation, last_reviewed_at').in('id', part),
+      sb.from('question_options').select('question_id, option_letter, option_text, is_correct').in('question_id', part),
+    ])
+    if (error || oe) throw new Error((error ?? oe)!.message)
+    for (const q of qs!) out.push({ id: q.id, subject: sn[q.subject_id], question_text: q.question_text, explanation: q.explanation, last_reviewed_at: q.last_reviewed_at, options: os!.filter(o => o.question_id === q.id).map(o => ({ l: o.option_letter, t: o.option_text, c: o.is_correct })).sort((a, b) => a.l.localeCompare(b.l)) })
+  }
+  return out
+}
+
 export const numericOptions = (q: Q) => q.options.length === 4 && q.options.filter(o => /\d/.test(o.t)).length >= 3
 
 // Run fn over items with a fixed number in flight, appending each result as a JSON line so a
