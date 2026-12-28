@@ -6,6 +6,7 @@ import { buildDigest } from '@/lib/trends/digest'
 // (07:00 IST; vercel.json). Same secret as the DGCA notice check: Vercel sends
 // "Authorization: Bearer <CRON_SECRET>", and the same header runs it by hand.
 // ?dry=1 returns the email it would send, as JSON, without sending or saving anything.
+// ?dry=1&replay=1 re-runs the last weekly digest's week: what it sent counts as fresh again.
 export const dynamic = 'force-dynamic'
 export const maxDuration = 300
 
@@ -13,13 +14,15 @@ export async function GET(req: Request) {
   const secret = process.env.CRON_SECRET
   if (!secret) return Response.json({ error: 'CRON_SECRET is not set' }, { status: 500 })
   if (req.headers.get('authorization') !== `Bearer ${secret}`) return Response.json({ error: 'Unauthorized' }, { status: 401 })
-  const dry = new URL(req.url).searchParams.get('dry') === '1'
+  const params = new URL(req.url).searchParams
+  const dry = params.get('dry') === '1'
+  const replay = dry && params.get('replay') === '1'
   const trigger = /vercel-cron/i.test(req.headers.get('user-agent') ?? '') ? 'cron' : 'manual'
   const db = createServiceClient()
 
   let digest
   try {
-    digest = await buildDigest(db)
+    digest = await buildDigest(db, { replay })
   } catch (e) {
     const error = e instanceof Error ? e.message : String(e)
     if (!dry) {
@@ -31,7 +34,7 @@ export async function GET(req: Request) {
 
   const summary = {
     subject: digest.subject, method: digest.method, methodNote: digest.methodNote, sources: digest.sources, failingTwice: digest.failingTwice,
-    suggestions: digest.suggestions.length, tables: Object.fromEntries(Object.entries(digest.tables).map(([k, v]) => [k, v.length])),
+    suggestions: digest.suggestions.length, covered: digest.covered, tables: Object.fromEntries(Object.entries(digest.tables).map(([k, v]) => [k, v.length])),
     official: digest.official.length, news: digest.news.length, gscRange: digest.gscRange,
   }
   if (dry) return Response.json({ ok: true, dry: true, ...summary, text: digest.text, html: digest.html })

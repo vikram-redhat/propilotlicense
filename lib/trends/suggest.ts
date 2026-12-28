@@ -16,10 +16,12 @@ export type Suggestion = {
   section: string
   why: string
 }
-export type SuggestResult = { method: 'claude' | 'keywords'; relevantItemIds: string[]; suggestions: Suggestion[]; error?: string }
+// Search topics the matched page already answers: listed in the email as "already covered".
+export type Covered = { basedOn: string[]; pagePath: string; coveredBy: string }
+export type SuggestResult = { method: 'claude' | 'keywords'; relevantItemIds: string[]; suggestions: Suggestion[]; covered: Covered[]; error?: string }
 
 const KEEP = /pilot|licen[cs]e|\bcpl\b|\batpl\b|\bppl\b|dgca (exam|pariksha)|pariksha|exam|flying (school|training)|\bfto\b|medical|class (1|2|i|ii)\b|air regulation|\bcar\b|civil aviation requirement|rules of the air|vayuyan|adhiniyam|niyam|aircraft rules|eligibility|computer number|egca/i
-const DROP = /\b(crash|accident|killed|dead|death|fare|share price|stock|ipo|quarterly|profit|loss|revenue|merger)\b|cabin crew|air hostess|\bame\b|aircraft maintenance engineer/i
+const DROP = /\b(crash|accident|killed|dead|death|fares?|airfares?|tickets?|share price|stock|ipo|quarterly|profit|loss|revenue|merger|salar(y|ies)|layoffs?)\b|hidden charges|cabin crew|air hostess|\bame\b|aircraft maintenance engineer/i
 const RULE_CHANGE = /rule|amend|draft|notif|vayuyan|adhiniyam|niyam|\bcar\b|regulation/i
 
 function keywordSuggest(topics: { id: string; t: Topic }[], items: { id: string; i: Item }[], pages: Page[]): SuggestResult {
@@ -35,7 +37,7 @@ function keywordSuggest(topics: { id: string; t: Topic }[], items: { id: string;
   for (const { id, i } of relevant.filter(({ i }) => RULE_CHANGE.test(i.title)).slice(0, 2)) {
     suggestions.push({ basedOn: [id], signal: `${i.publisher ?? i.source}: ${i.title}`, action: 'update_page', workingTitle: '', pagePath: '/guides', section: 'check whether this changes anything we say', why: 'An official or news item mentions a rule change.' })
   }
-  return { method: 'keywords', relevantItemIds: relevant.map(r => r.id), suggestions: suggestions.slice(0, 5) }
+  return { method: 'keywords', relevantItemIds: relevant.map(r => r.id), suggestions: suggestions.slice(0, 5), covered: [] }
 }
 
 export function signalOf(t: Topic): string {
@@ -48,9 +50,22 @@ const titleCase = (s: string) => s.replace(/\b(dgca|cpl|atpl|ppl|fto)\b/gi, m =>
 const SCHEMA = {
   type: 'object',
   additionalProperties: false,
-  required: ['relevant_item_ids', 'suggestions'],
+  required: ['relevant_item_ids', 'suggestions', 'already_covered'],
   properties: {
     relevant_item_ids: { type: 'array', items: { type: 'string' } },
+    already_covered: {
+      type: 'array',
+      items: {
+        type: 'object',
+        additionalProperties: false,
+        required: ['based_on', 'page_path', 'covered_by'],
+        properties: {
+          based_on: { type: 'array', items: { type: 'string' } },
+          page_path: { type: 'string' },
+          covered_by: { type: 'string' },
+        },
+      },
+    },
     suggestions: {
       type: 'array',
       items: {
@@ -74,20 +89,33 @@ const SCHEMA = {
 const SYSTEM = `You help the editor of ProPilotLicence (propilotlicence.com), an exam-prep site for Indian DGCA pilot licence exams (CPL/ATPL), decide what to write each week. You only suggest; the editor chooses, and content is later written from source documents.
 
 Two jobs:
-1. Relevance. Of the news/official items, return the ids of those about: pilot licensing, DGCA exams and eligibility, CPL/ATPL, flying schools (FTOs), pilot medicals, Air Regulations content (CARs, rules of the air), the Bharatiya Vayuyan Adhiniyam or Niyam. Drop airline business news, accidents (unless a rule changes as a result), items only about aircraft maintenance engineers (AME) or only about cabin crew, and anything else.
+1. Relevance. Of the news/official items, return the ids of those about: pilot licensing, DGCA exams and eligibility, CPL/ATPL, flying schools (FTOs), pilot medicals, Air Regulations content (CARs, rules of the air), the Bharatiya Vayuyan Adhiniyam or Niyam. Drop news about air fares, ticket charges and passenger rights, airline business news, and pilot employment terms (pay, contracts, hiring, layoffs), unless the item changes pilot licences, exams, training or medicals. Also drop accidents (unless a rule changes as a result), items only about aircraft maintenance engineers (AME) or only about cabin crew, and anything else.
 2. Suggestions. At most 5, ranked by value to students (search demand first, then official rule changes that affect what students must know). Each has exactly one action:
    - new_page: give a working_title; page_path "".
    - update_page: page_path must be one of OUR PAGES; name the section to change.
    - add_faq: page_path must be one of OUR PAGES; section "FAQ"; give the question in why.
    Search positions: 1–5 is strong, 6–10 is page one, over 10 is weak (off page one). Describe positions only in these terms; don't call 1–10 "low" or "poor".
-   "signal" states the evidence using only numbers and facts given in the input (for topics, reuse the given signal text). "why" is one short sentence. based_on lists the candidate ids used. Don't invent facts, dates or numbers; if you mention a "seen in news" date, say "seen in news", never "published". Don't suggest anything based only on dropped items. Fewer than 5 is fine; none is fine.`
+   "signal" states the evidence using only numbers and facts given in the input (for topics, reuse the given signal text). "why" is one short sentence. based_on lists the candidate ids used. Don't invent facts, dates or numbers; if you mention a "seen in news" date, say "seen in news", never "published". Don't suggest anything based only on dropped items.
+   What a page already covers: for the pages matched to this week's searches, MATCHED PAGE CONTENTS lists their H2s, H3s and FAQ questions. Don't suggest a section, FAQ or new page for something a page already covers (for example a heading or FAQ question that answers the query, even in different words). List it in already_covered instead: based_on the topic ids, page_path the page, covered_by the heading or FAQ question that covers it. Suggest a change to a covered topic only if the evidence shows a specific gap (say which).
+   Only suggest what clearly helps students. Don't fill up to 5: fewer is fine, and none is fine.`
 
 export async function suggest(topics: { id: string; t: Topic }[], items: { id: string; i: Item }[], pages: Page[]): Promise<SuggestResult> {
   if (!process.env.ANTHROPIC_API_KEY) return keywordSuggest(topics, items, pages)
-  if (!topics.length && !items.length) return { method: 'claude', relevantItemIds: [], suggestions: [] }
+  if (!topics.length && !items.length) return { method: 'claude', relevantItemIds: [], suggestions: [], covered: [] }
+  // The pages this week's search topics landed on, with what they already cover.
+  const pathOf = (u: string) => { try { return new URL(u).pathname } catch { return u } }
+  const matched = new Set(topics.flatMap(({ t }) => t.page ? [pathOf(t.page)] : []))
   const input = [
     'OUR PAGES (path | title | H1):',
     ...pages.map(p => `${p.path} | ${p.title} | ${p.h1}`),
+    '',
+    'MATCHED PAGE CONTENTS (pages matched to this week\'s search topics):',
+    ...pages.filter(p => matched.has(p.path)).map(p => [
+      p.path,
+      `  H2s: ${p.h2s.join(' | ') || '(none)'}`,
+      `  H3s: ${p.h3s.join(' | ') || '(none)'}`,
+      `  FAQ questions: ${p.faqs.join(' | ') || '(none)'}`,
+    ].join('\n')),
     '',
     'SEARCH CONSOLE TOPICS (id | kinds | signal | queries):',
     ...topics.map(({ id, t }) => `${id} | ${t.kinds.join(',')} | ${signalOf(t)} | ${t.queries.slice(0, 5).join('; ')}`),
@@ -105,7 +133,7 @@ export async function suggest(topics: { id: string; t: Topic }[], items: { id: s
       output_config: { effort: 'medium', format: { type: 'json_schema', schema: SCHEMA as unknown as Record<string, unknown> } },
     }, new Anthropic({ timeout: 200_000, maxRetries: 1 }))
     if (res.stop_reason !== 'end_turn') throw new Error(`stopped: ${res.stop_reason}`)
-    const out = JSON.parse(text) as { relevant_item_ids: string[]; suggestions: { based_on: string[]; signal: string; action: Suggestion['action']; working_title: string; page_path: string; section: string; why: string }[] }
+    const out = JSON.parse(text) as { relevant_item_ids: string[]; already_covered: { based_on: string[]; page_path: string; covered_by: string }[]; suggestions: { based_on: string[]; signal: string; action: Suggestion['action']; working_title: string; page_path: string; section: string; why: string }[] }
     const ids = new Set([...topics.map(t => t.id), ...items.map(i => i.id)])
     return {
       method: 'claude',
@@ -114,6 +142,7 @@ export async function suggest(topics: { id: string; t: Topic }[], items: { id: s
         basedOn: s.based_on.filter(id => ids.has(id)), signal: s.signal, action: s.action,
         workingTitle: s.working_title, pagePath: s.page_path, section: s.section, why: s.why,
       })),
+      covered: out.already_covered.map(c => ({ basedOn: c.based_on.filter(id => ids.has(id)), pagePath: c.page_path, coveredBy: c.covered_by })).filter(c => c.basedOn.length),
     }
   } catch (e) {
     const r = keywordSuggest(topics, items, pages)

@@ -123,7 +123,20 @@ export function dedupeStories(items: Item[]): Item[] {
 }
 
 // ── Our own pages (for the Gap check and the suggestions) ─────────────────────────────────
-export type Page = { url: string; path: string; title: string; h1: string }
+// h2s, h3s and faqs (the FAQ questions, from FAQ markup or FAQPage schema) let the suggestions
+// see what a page already covers; only the pages matched to a search topic are sent to the model.
+export type Page = { url: string; path: string; title: string; h1: string; h2s: string[]; h3s: string[]; faqs: string[] }
+
+const uniq = (xs: string[], max: number) => [...new Set(xs.map(x => x.slice(0, 140)).filter(Boolean))].slice(0, max)
+function outline(html: string): Pick<Page, 'h2s' | 'h3s' | 'faqs'> {
+  const all = (re: RegExp) => [...html.matchAll(re)].map(m => decode(m[1]))
+  const schemaQs = [...html.matchAll(/"@type":"Question","name":"((?:[^"\\]|\\.)*)"/g)].map(m => { try { return JSON.parse(`"${m[1]}"`) as string } catch { return m[1] } })
+  return {
+    h2s: uniq(all(/<h2[^>]*>([\s\S]*?)<\/h2>/g), 40),
+    h3s: uniq(all(/<h3[^>]*>([\s\S]*?)<\/h3>/g), 50),
+    faqs: uniq([...all(/<p class="faq-q">([\s\S]*?)<\/p>/g), ...schemaQs.map(q => decode(q))], 30),
+  }
+}
 export async function sitePages(): Promise<Page[]> {
   const xml = await get('https://www.propilotlicence.com/sitemap.xml')
   const urls = [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map(m => m[1].trim())
@@ -134,7 +147,7 @@ export async function sitePages(): Promise<Page[]> {
         const html = await get(url, 10000)
         const title = decode(html.match(/<title[^>]*>([\s\S]*?)<\/title>/)?.[1] ?? '')
         const h1 = decode(html.match(/<h1[^>]*>([\s\S]*?)<\/h1>/)?.[1] ?? '')
-        return { url, path: new URL(url).pathname, title, h1 }
+        return { url, path: new URL(url).pathname, title, h1, ...outline(html) }
       } catch { return null }
     }))
     pages.push(...batch.filter((p): p is Page => !!p))

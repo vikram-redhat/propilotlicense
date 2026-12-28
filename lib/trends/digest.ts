@@ -2,7 +2,7 @@ import crypto from 'crypto'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { fetchSearchConsole, gscConfigured, tokens, type GscResult, type Topic } from './gsc'
 import { dedupeStories, fetchNews, fetchOfficial, KNOWN_BLOCKED, run, sitePages, type Item, type Page, type SourceReport } from './sources'
-import { signalOf, suggest, type Suggestion, type SuggestResult } from './suggest'
+import { signalOf, suggest, type Covered, type Suggestion, type SuggestResult } from './suggest'
 import { ignoreLink } from './ignore'
 import { TRENDS_URL, unsentTrends, type StoredTrend } from './google-trends'
 import { monthlyApiSpend } from '@/lib/ai/claude'
@@ -26,14 +26,16 @@ export type Digest = {
   subject: string; text: string; html: string
   sources: SourceReport[]; failingTwice: string[]
   method: SuggestResult['method'] | null; methodNote: string | null
-  suggestions: Suggestion[]; tables: Record<Kind, Topic[]>; official: Item[]; news: Item[]; trends: StoredTrend[]
+  suggestions: Suggestion[]; covered: Covered[]; tables: Record<Kind, Topic[]>; official: Item[]; news: Item[]; trends: StoredTrend[]
   rows: { fingerprint: string; source: string; title: string; url: string | null; published_at: string | null; status: 'new' | 'sent'; data: object }[]
   gscRange: GscResult['range'] | null
 }
 
-export async function buildDigest(db: SupabaseClient): Promise<Digest> {
+// replay (dry runs only, ?dry=1&replay=1): items sent by the last weekly digest count as fresh,
+// so its week can be re-run with changed code. Ignored items stay out.
+export async function buildDigest(db: SupabaseClient, opts: { replay?: boolean } = {}): Promise<Digest> {
   const sources: SourceReport[] = []
-  const pages: Page[] = await run(sources, 'Our pages (sitemap titles and H1s)', sitePages)
+  const pages: Page[] = await run(sources, 'Our pages (sitemap titles, headings and FAQs)', sitePages)
   const [gscList, official, news] = await Promise.all([
     run(sources, 'Search Console', async () => [await fetchSearchConsole(pages)]),
     fetchOfficial(sources),
@@ -64,10 +66,12 @@ export async function buildDigest(db: SupabaseClient): Promise<Digest> {
   const fps = [...officialItems, ...newsItems].map(itemFp)
   for (const t of gsc?.topics ?? []) for (const k of t.kinds) fps.push(topicFp(k, t))
   const seen = new Set<string>()
+  // The run is logged just after its items are marked sent: allow 15 minutes before it.
+  const replayFrom = new Date(Date.parse(since) - 15 * 60000).toISOString()
   for (let i = 0; i < fps.length; i += 200) {
-    const { data, error } = await db.from('trend_items').select('fingerprint').in('fingerprint', fps.slice(i, i + 200)).in('status', ['sent', 'ignored'])
+    const { data, error } = await db.from('trend_items').select('fingerprint, status, sent_at').in('fingerprint', fps.slice(i, i + 200)).in('status', ['sent', 'ignored'])
     if (error) throw new Error(`trend_items: ${error.message} (has scripts/migrate_trend_digest_20261213.sql been run?)`)
-    for (const r of data ?? []) seen.add(r.fingerprint)
+    for (const r of data ?? []) if (!(opts.replay && r.status === 'sent' && r.sent_at && Date.parse(r.sent_at) >= Date.parse(replayFrom))) seen.add(r.fingerprint)
   }
 
   const freshTopics = (gsc?.topics ?? []).map(t => ({ ...t, kinds: t.kinds.filter(k => !seen.has(topicFp(k, t))) })).filter(t => t.kinds.length)
@@ -101,7 +105,7 @@ export async function buildDigest(db: SupabaseClient): Promise<Digest> {
   // Rows to save if the email goes out: shown items as 'sent', the rest as 'new'.
   const shownTopicFps = new Set<string>()
   for (const k of Object.keys(tables) as Kind[]) for (const t of tables[k]) shownTopicFps.add(topicFp(k, t))
-  for (const s of result.suggestions) for (const id of s.basedOn) {
+  for (const s of [...result.suggestions, ...result.covered]) for (const id of s.basedOn) {
     const t = topicCands.find(c => c.id === id)?.t
     if (t) for (const k of t.kinds) shownTopicFps.add(topicFp(k, t))
   }
@@ -118,7 +122,7 @@ export async function buildDigest(db: SupabaseClient): Promise<Digest> {
   }
   // Every listed trend is marked sent (its stored data kept).
   for (const t of trends) rows.push({ fingerprint: t.fingerprint, source: 'google-trends', title: t.title, url: t.url, published_at: t.published_at, status: 'sent', data: t.data })
-  return { ...digest, sources, failingTwice, method: result.method, methodNote: result.error ?? null, suggestions: result.suggestions, tables, official: keptItems.filter(i => i.source !== 'news'), news: keptItems.filter(i => i.source === 'news'), trends, rows, gscRange: gsc?.range ?? null }
+  return { ...digest, sources, failingTwice, method: result.method, methodNote: result.error ?? null, suggestions: result.suggestions, covered: result.covered, tables, official: keptItems.filter(i => i.source !== 'news'), news: keptItems.filter(i => i.source === 'news'), trends, rows, gscRange: gsc?.range ?? null }
 }
 
 // ── The email ───────────────────────────────────────────────────────────────────────────────
@@ -169,6 +173,7 @@ function render(o: {
     return { subject, text, html }
   }
 
+  const coveredLabel = (c: Covered) => c.basedOn.map(id => o.topicById.get(id)?.label ?? o.itemById.get(id)?.title ?? id).join('; ')
   const subject = `ProPilotLicence trends: ${n} suggestion${n === 1 ? '' : 's'} for this week`
   const links = (s: Suggestion) => [...new Map(s.basedOn.flatMap(id => {
     const t = o.topicById.get(id); if (t) return t.page ? [{ label: pathOf(t.page), url: t.page }] : []
@@ -183,6 +188,10 @@ function render(o: {
     for (const l of links(s)) T.push(`   ${l.url}`)
     const u = ign(suggestionFps(s)); if (u) T.push(`   Ignore: ${u}`)
   })
+  if (o.result.covered.length) {
+    T.push('', `ALREADY COVERED (${o.result.covered.length})`)
+    for (const c of o.result.covered) T.push(`- ${coveredLabel(c)}: already covered on ${c.pagePath} (${c.coveredBy})`)
+  }
   for (const k of Object.keys(KIND_LABEL) as Kind[]) {
     T.push('', `SEARCH CONSOLE: ${KIND_LABEL[k].toUpperCase()} (${o.tables[k].length})`)
     for (const t of o.tables[k]) T.push(`- ${signalOf(t)}${t.queries.length > 1 ? ` [+${t.queries.length - 1} similar]` : ''}`, `  Ignore: ${ign(topicFps(t))}`)
@@ -201,6 +210,7 @@ function render(o: {
 ${warn.map(w => `<p style="color:#b91c1c;margin:0 0 8px"><b>${esc(w)}</b></p>`).join('')}
 ${h(`Top suggestions (${n})`)}
 ${n ? `<ol style="padding-left:18px">${o.result.suggestions.map(s => `<li style="margin-bottom:12px"><b>${esc(actionText(s))}</b><br>Signal: ${esc(s.signal)}<br><span style="color:#475569">${esc(s.why)}</span>${links(s).length ? `<br>${links(s).map(l => a(l.url, l.label)).join(' · ')}` : ''}${ignA(suggestionFps(s))}</li>`).join('')}</ol>` : '<p style="color:#64748b">No suggestions this week.</p>'}
+${o.result.covered.length ? `${h(`Already covered (${o.result.covered.length})`)}<ul style="padding-left:18px;color:#475569">${o.result.covered.map(c => `<li>${esc(coveredLabel(c))}: already covered on ${a(SITE + c.pagePath, c.pagePath)} (${esc(c.coveredBy)})</li>`).join('')}</ul>` : ''}
 ${(Object.keys(KIND_LABEL) as Kind[]).map(k => `${h(`Search Console: ${KIND_LABEL[k]}`)}${topicRows(o.tables[k])}`).join('\n')}
 ${h(`Official (${o.official.length})`)}${itemList(o.official)}
 ${h(`News (${o.news.length})`)}${itemList(o.news)}
