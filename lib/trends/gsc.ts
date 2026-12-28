@@ -1,5 +1,7 @@
 import crypto from 'crypto'
 import { readFileSync } from 'fs'
+import type { Page } from './sources'
+import type { Shown } from './shown'
 
 // Search Console for the weekly trend digest (lib/trends/digest.ts): this week's queries compared
 // with the 28 days before, grouped into topics.
@@ -52,7 +54,8 @@ export type Topic = {
   prior: number            // impressions, the 28 days before
   bestPosition: number | null
   page: string | null      // the page with the most impressions this week
-  kinds: ('new' | 'rising' | 'weak' | 'gap')[]
+  kinds: ('new' | 'rising' | 'weak' | 'gap' | 'back')[]   // 'back' is set by lib/trends/shown.ts
+  was?: Shown              // for 'back': the figures when it was last shown
 }
 
 export type GscResult = { range: { week: [string, string]; prior: [string, string] }; topics: Topic[]; queries: number }
@@ -75,7 +78,39 @@ export const stems = (text: string) => new Set(tokens(text.replace(/\b(20\d\d)\s
 // "dgca exam dates 2027", "2027 dgca exam date" → "2027 date dgca exam"
 export const topicKey = (q: string) => [...new Set(tokens(q))].sort().join(' ')
 
-export async function fetchSearchConsole(pages: { url: string; title: string; h1: string }[]): Promise<GscResult> {
+// The Gap check: is a topic's every main word on one of our pages? Either in the page's title and
+// H1, or in one H2, H3 or FAQ question together with the page's title and H1 (so "how to check
+// your result" on the results guide covers "how to check dgca exam result"). Long words also
+// match with one letter different ("bhartiya" / "bharatiya", "license" / "licence").
+type PageText = Pick<Page, 'path' | 'title' | 'h1'> & Partial<Pick<Page, 'h2s' | 'h3s' | 'faqs'>>
+type Cover = { path: string; text: string; words: Set<string> }
+export function coverIndex(pages: PageText[]): Cover[] {
+  return pages.flatMap(p => {
+    const base = stems(`${p.title} ${p.h1}`)
+    return [{ path: p.path, text: `${p.title} | ${p.h1}`, words: base },
+      ...[...(p.h2s ?? []), ...(p.h3s ?? []), ...(p.faqs ?? [])].map(h => ({ path: p.path, text: h, words: new Set([...base, ...stems(h)]) }))]
+  })
+}
+const oneOff = (a: string, b: string) => {
+  if (Math.abs(a.length - b.length) > 1) return false
+  let i = 0, j = 0, diff = 0
+  while (i < a.length && j < b.length) {
+    if (a[i] === b[j]) { i++; j++; continue }
+    if (++diff > 1) return false
+    if (a.length > b.length) i++; else if (b.length > a.length) j++; else { i++; j++ }
+  }
+  return diff + (a.length - i) + (b.length - j) <= 1
+}
+const hasWord = (words: Set<string>, t: string) => words.has(t) || (t.length >= 6 && [...words].some(w => w.length >= 6 && oneOff(w, t)))
+export function coveredBy(key: string, index: Cover[]): Cover | null {
+  const main = [...stems(key)].filter(t => t.length >= 3)
+  if (!main.length) return null
+  return index.find(c => main.every(t => hasWord(c.words, t))) ?? null
+}
+
+// watch: topic keys listed in an earlier digest. They are returned even with no kind this week,
+// so lib/trends/shown.ts can tell whether they have changed a lot since.
+export async function fetchSearchConsole(pages: PageText[], watch: Set<string> = new Set()): Promise<GscResult> {
   const key = loadKey()
   if (!key) throw new Error('not configured (no GSC_SERVICE_ACCOUNT_JSON)')
   const auth = `Bearer ${await token(key)}`
@@ -117,7 +152,7 @@ export async function fetchSearchConsole(pages: { url: string; title: string; h1
     a.queryImpr.set(r.keys[0], a.queryImpr.get(r.keys[0]) ?? 0)
   }
 
-  const covered = pages.map(p => stems(`${p.title} ${p.h1}`))
+  const index = coverIndex(pages)
   const topics: Topic[] = []
   for (const [k, a] of acc) {
     if (!k) continue
@@ -127,10 +162,9 @@ export async function fetchSearchConsole(pages: { url: string; title: string; h1
     if (a.prior > 0 && a.week >= 10 && a.week >= 2 * (a.prior / 4)) kinds.push('rising')
     if (a.week >= 20 && a.best !== null && a.best > 10) kinds.push('weak')
     if (kinds.includes('new') || kinds.includes('rising')) {
-      const main = [...stems(k)].filter(t => t.length >= 3)
-      if (!covered.some(set => main.every(t => set.has(t)))) kinds.push('gap')
+      if (!coveredBy(k, index)) kinds.push('gap')
     }
-    if (!kinds.length) continue
+    if (!kinds.length && !(watch.has(k) && a.week > 0)) continue
     const queries = [...a.queryImpr.entries()].sort((x, y) => y[1] - x[1]).map(([q]) => q)
     const page = [...a.pageImpr.entries()].sort((x, y) => y[1] - x[1])[0]?.[0] ?? null
     topics.push({ key: k, label: queries[0], queries, week: a.week, prior: a.prior, bestPosition: a.best, page, kinds })

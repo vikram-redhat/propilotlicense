@@ -4,6 +4,7 @@ import { fetchSearchConsole, gscConfigured, tokens, type GscResult, type Topic }
 import { dedupeStories, fetchNews, fetchOfficial, KNOWN_BLOCKED, run, sitePages, type Item, type Page, type SourceReport } from './sources'
 import { signalOf, suggest, type Covered, type Suggestion, type SuggestResult } from './suggest'
 import { ignoreLink } from './ignore'
+import { freshTopics as listable, topicStates, type ShownRow } from './shown'
 import { TRENDS_URL, unsentTrends, type StoredTrend } from './google-trends'
 import { monthlyApiSpend } from '@/lib/ai/claude'
 import { MODELS } from '@/lib/ai/models'
@@ -15,7 +16,7 @@ import { MODELS } from '@/lib/ai/models'
 // Tables: scripts/migrate_trend_digest_20261213.sql.
 
 const SITE = 'https://www.propilotlicence.com'
-const KIND_LABEL = { new: 'New', rising: 'Rising', weak: 'Weak', gap: 'Gap' } as const
+const KIND_LABEL = { new: 'New', rising: 'Rising', weak: 'Weak', gap: 'Gap', back: 'Back (changed a lot since last shown)' } as const
 type Kind = keyof typeof KIND_LABEL
 
 const sha = (s: string) => crypto.createHash('sha1').update(s).digest('hex').slice(0, 20)
@@ -33,19 +34,34 @@ export type Digest = {
 
 // replay (dry runs only, ?dry=1&replay=1): items sent by the last weekly digest count as fresh,
 // so its week can be re-run with changed code. Ignored items stay out.
-export async function buildDigest(db: SupabaseClient, opts: { replay?: boolean } = {}): Promise<Digest> {
+// noModel (dry runs only, ?dry=1&model=0): keyword rules instead of Claude, so nothing is spent.
+export async function buildDigest(db: SupabaseClient, opts: { replay?: boolean; noModel?: boolean } = {}): Promise<Digest> {
   const sources: SourceReport[] = []
+  const { data: lastWeekly } = await db.from('trend_runs').select('ran_at').in('trigger', ['cron', 'manual']).eq('ok', true).order('ran_at', { ascending: false }).limit(1)
+  const since = lastWeekly?.[0]?.ran_at ?? new Date(Date.now() - 7 * 86400000).toISOString()
+  // The run is logged just after its items are marked sent: allow 15 minutes before it.
+  const replayFrom = new Date(Date.parse(since) - 15 * 60000).toISOString()
+
+  // Search Console topics already sent or ignored, with the figures last shown (lib/trends/shown.ts).
+  const shownRows: ShownRow[] = []
+  for (let from = 0; ; from += 1000) {
+    const { data, error } = await db.from('trend_items').select('fingerprint, status, sent_at, data').like('fingerprint', 'gsc:%').in('status', ['sent', 'ignored']).order('id').range(from, from + 999)
+    if (error) throw new Error(`trend_items: ${error.message} (has scripts/migrate_trend_digest_20261213.sql been run?)`)
+    shownRows.push(...(data ?? []) as ShownRow[])
+    if ((data ?? []).length < 1000) break
+  }
+  const states = topicStates(shownRows, opts.replay ? replayFrom : undefined)
+  const watch = new Set([...states].filter(([, s]) => s.last && !s.ignored).map(([k]) => k))
+
   const pages: Page[] = await run(sources, 'Our pages (sitemap titles, headings and FAQs)', sitePages)
   const [gscList, official, news] = await Promise.all([
-    run(sources, 'Search Console', async () => [await fetchSearchConsole(pages)]),
+    run(sources, 'Search Console', async () => [await fetchSearchConsole(pages, watch)]),
     fetchOfficial(sources),
     fetchNews(sources),
   ])
   // Google Trends is read twice a day by its own job (app/api/cron/trends-daily): its stored,
   // unsent matches are listed here, and its runs since the last digest are summed up as a source.
   const trends = await unsentTrends(db)
-  const { data: lastWeekly } = await db.from('trend_runs').select('ran_at').in('trigger', ['cron', 'manual']).eq('ok', true).order('ran_at', { ascending: false }).limit(1)
-  const since = lastWeekly?.[0]?.ran_at ?? new Date(Date.now() - 7 * 86400000).toISOString()
   const { data: dailyRuns } = await db.from('trend_runs').select('ok, error').in('trigger', ['daily', 'daily-manual']).gt('ran_at', since)
   const runs = dailyRuns ?? [], failedDaily = runs.filter(r => !r.ok)
   // Failing only if no run since the last digest worked; a partial failure is noted.
@@ -64,23 +80,20 @@ export async function buildDigest(db: SupabaseClient, opts: { replay?: boolean }
   const officialKeys = new Set(officialItems.map(itemFp))
   const newsItems = dedupeStories(news).filter(i => !officialKeys.has(itemFp(i)))
   const fps = [...officialItems, ...newsItems].map(itemFp)
-  for (const t of gsc?.topics ?? []) for (const k of t.kinds) fps.push(topicFp(k, t))
   const seen = new Set<string>()
-  // The run is logged just after its items are marked sent: allow 15 minutes before it.
-  const replayFrom = new Date(Date.parse(since) - 15 * 60000).toISOString()
   for (let i = 0; i < fps.length; i += 200) {
     const { data, error } = await db.from('trend_items').select('fingerprint, status, sent_at').in('fingerprint', fps.slice(i, i + 200)).in('status', ['sent', 'ignored'])
     if (error) throw new Error(`trend_items: ${error.message} (has scripts/migrate_trend_digest_20261213.sql been run?)`)
     for (const r of data ?? []) if (!(opts.replay && r.status === 'sent' && r.sent_at && Date.parse(r.sent_at) >= Date.parse(replayFrom))) seen.add(r.fingerprint)
   }
 
-  const freshTopics = (gsc?.topics ?? []).map(t => ({ ...t, kinds: t.kinds.filter(k => !seen.has(topicFp(k, t))) })).filter(t => t.kinds.length)
+  const freshTopics = listable(gsc?.topics ?? [], states)
   const freshItems = [...officialItems, ...newsItems].filter(i => !seen.has(itemFp(i)))
 
   // Suggestions are drawn from the 40 biggest fresh topics and every fresh item.
   const topicCands = freshTopics.slice(0, 40).map((t, n) => ({ id: `t${n}`, t }))
   const itemCands = freshItems.map((i, n) => ({ id: `i${n}`, i }))
-  const result = await suggest(topicCands, itemCands, pages)
+  const result = await suggest(topicCands, itemCands, pages, { noModel: opts.noModel })
   const relevant = new Set(result.relevantItemIds)
   const keptItems = itemCands.filter(c => relevant.has(c.id)).map(c => c.i)
 
@@ -130,6 +143,8 @@ const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replac
 // Google News gives its own date, not the source's: shown as "seen in news <date>".
 const when = (i: Item) => i.source === 'dgca' ? ist(i.publishedAt) : i.publishedAt ? `seen in news ${ist(i.publishedAt)}` : ''
 const ist = (iso: string | null) => iso ? new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata' }) : ''
+// A topic back after changing a lot: the figures when it was last shown, and now.
+const wasText = (t: Topic) => t.was ? `back: last shown ${ist(t.was.shownAt)} with ${t.was.week} impressions${t.was.position !== null ? `, best position ${t.was.position.toFixed(1)}` : ''}; now ${t.week}${t.bestPosition !== null ? `, ${t.bestPosition.toFixed(1)}` : ''}` : ''
 const pathOf = (u: string | null) => { try { return u ? new URL(u).pathname : '' } catch { return u ?? '' } }
 
 function actionText(s: Suggestion): string {
@@ -163,7 +178,7 @@ function render(o: {
   const order = (n: string) => n === 'Search Console' ? 0 : n.startsWith('Our pages') ? 1 : n.startsWith('Google News') ? 3 : 2
   const sourceLines = [...o.sources].sort((a, b) => order(a.name) - order(b.name) || a.name.localeCompare(b.name)).map(s => `${s.ok ? '✓' : '✗'} ${s.name}: ${s.ok ? `${s.fetched} fetched${s.error ? ` (${s.error})` : ''}` : `failed (${s.error})`}${s.blocked.length ? `, blocked: ${s.blocked.join(' ')}` : ''}`)
   sourceLines.push(...KNOWN_BLOCKED.map(b => `– Not fetched: ${b}`))
-  const methodLine = o.result.method === 'claude' ? `Relevance and suggestions: Claude (${MODELS.digest}).` : 'Relevance and suggestions: keyword rules (no Anthropic key, or Claude failed).'
+  const methodLine = o.result.method === 'claude' ? `Relevance and suggestions: Claude (${MODELS.digest}).` : o.result.modelOff ? 'Relevance and suggestions: keyword rules (Claude switched off for this dry run).' : 'Relevance and suggestions: keyword rules (no Anthropic key, or Claude failed).'
   const range = o.gsc ? `Search Console: ${o.gsc.range.week[0]} to ${o.gsc.range.week[1]}, compared with ${o.gsc.range.prior[0]} to ${o.gsc.range.prior[1]}.` : ''
 
   if (nothing) {
@@ -173,7 +188,7 @@ function render(o: {
     return { subject, text, html }
   }
 
-  const coveredLabel = (c: Covered) => c.basedOn.map(id => o.topicById.get(id)?.label ?? o.itemById.get(id)?.title ?? id).join('; ')
+  const coveredLabel = (c: Covered) => c.basedOn.map(id => { const t = o.topicById.get(id); return t ? `${t.label}${t.was ? ` (${wasText(t)})` : ''}` : o.itemById.get(id)?.title ?? id }).join('; ')
   const subject = `ProPilotLicence trends: ${n} suggestion${n === 1 ? '' : 's'} for this week`
   const links = (s: Suggestion) => [...new Map(s.basedOn.flatMap(id => {
     const t = o.topicById.get(id); if (t) return t.page ? [{ label: pathOf(t.page), url: t.page }] : []
@@ -199,12 +214,12 @@ function render(o: {
   T.push('', `OFFICIAL (${o.official.length})`, ...o.official.map(i => `- ${when(i)} · ${i.publisher ?? ''}: ${i.title}\n  ${i.url}\n  Ignore: ${ign([itemFp(i)])}`))
   T.push('', `NEWS (${o.news.length})`, ...o.news.map(i => `- ${when(i)} · ${i.publisher ?? ''}: ${i.title}\n  ${i.url}\n  Ignore: ${ign([itemFp(i)])}`))
   T.push('', `GOOGLE TRENDS, INDIA (${o.trends.length})`, ...o.trends.map(t => `- ${ist(t.published_at)} · ${t.title}${t.data.traffic ? ` (${t.data.traffic} searches)` : ''}${t.data.urgent ? ' [emailed same day]' : ''}${t.data.news.slice(0, 2).map(x => `\n  ${x.source}: ${x.title}\n  ${x.url}`).join('')}\n  Ignore: ${ign([t.fingerprint])}`))
-  T.push('', range, methodLine, o.spendLine, ...sourceLines, '', 'Nothing here is published. Already-sent items are left out of later digests.')
+  T.push('', range, methodLine, o.spendLine, ...sourceLines, '', 'Nothing here is published. Already-sent items are left out of later digests, unless a search topic changes a lot (impressions at least double, with 20 or more, or the best position 3 or more places worse).')
 
   // HTML
   const h = (s: string) => `<h3 style="margin:24px 0 8px;font-size:15px">${s}</h3>`
   const a = (url: string, label: string) => `<a href="${esc(url)}" style="color:#1d4ed8">${esc(label)}</a>`
-  const topicRows = (ts: Topic[]) => ts.length ? `<table style="border-collapse:collapse;font-size:13px;width:100%">${['<tr style="text-align:left;color:#64748b"><th>Topic</th><th>This week</th><th>28 days before</th><th>Best pos.</th><th>Page</th><th></th></tr>', ...ts.map(t => `<tr style="border-top:1px solid #e2e8f0"><td>${esc(t.label)}${t.queries.length > 1 ? `<br><span style="color:#64748b;font-size:12px">+${t.queries.length - 1} similar: ${esc(t.queries.slice(1, 4).join('; '))}</span>` : ''}</td><td>${t.week}</td><td>${t.prior}</td><td>${t.bestPosition?.toFixed(1) ?? ''}</td><td>${t.page ? a(t.page, pathOf(t.page)) : ''}</td><td>${ignA(topicFps(t))}</td></tr>`)].join('')}</table>` : '<p style="color:#64748b">None.</p>'
+  const topicRows = (ts: Topic[]) => ts.length ? `<table style="border-collapse:collapse;font-size:13px;width:100%">${['<tr style="text-align:left;color:#64748b"><th>Topic</th><th>This week</th><th>28 days before</th><th>Best pos.</th><th>Page</th><th></th></tr>', ...ts.map(t => `<tr style="border-top:1px solid #e2e8f0"><td>${esc(t.label)}${t.queries.length > 1 ? `<br><span style="color:#64748b;font-size:12px">+${t.queries.length - 1} similar: ${esc(t.queries.slice(1, 4).join('; '))}</span>` : ''}</td><td>${t.week}${t.was ? `<br><span style="color:#b45309;font-size:12px">was ${t.was.week} on ${ist(t.was.shownAt)}</span>` : ''}</td><td>${t.prior}</td><td>${t.bestPosition?.toFixed(1) ?? ''}${t.was ? `<br><span style="color:#b45309;font-size:12px">was ${t.was.position?.toFixed(1) ?? 'none'}</span>` : ''}</td><td>${t.page ? a(t.page, pathOf(t.page)) : ''}</td><td>${ignA(topicFps(t))}</td></tr>`)].join('')}</table>` : '<p style="color:#64748b">None.</p>'
   const itemList = (is: Item[]) => is.length ? `<ul style="padding-left:18px">${is.map(i => `<li>${esc(when(i))} · ${esc(i.publisher ?? i.source)}: ${a(i.url, i.title)}${ignA([itemFp(i)])}</li>`).join('')}</ul>` : '<p style="color:#64748b">None.</p>'
   const html = `<div style="font-family:system-ui,sans-serif;font-size:14px;color:#1e293b;max-width:760px">
 ${warn.map(w => `<p style="color:#b91c1c;margin:0 0 8px"><b>${esc(w)}</b></p>`).join('')}
@@ -215,7 +230,7 @@ ${(Object.keys(KIND_LABEL) as Kind[]).map(k => `${h(`Search Console: ${KIND_LABE
 ${h(`Official (${o.official.length})`)}${itemList(o.official)}
 ${h(`News (${o.news.length})`)}${itemList(o.news)}
 ${h(`Google Trends, India (${o.trends.length})`)}${o.trends.length ? `<ul style="padding-left:18px">${o.trends.map(t => `<li style="margin-bottom:6px">${esc(ist(t.published_at))} · <b>${esc(t.title)}</b>${t.data.traffic ? ` <span style="color:#64748b">(${esc(t.data.traffic)} searches)</span>` : ''}${t.data.urgent ? ' <span style="color:#b91c1c;font-size:12px">emailed same day</span>' : ''}${ignA([t.fingerprint])}${t.data.news.slice(0, 2).map(x => `<br><span style="font-size:13px">${esc(x.source)}: ${a(x.url, x.title)}</span>`).join('')}</li>`).join('')}</ul>` : `<p style="color:#64748b">None matched this week. ${a(TRENDS_URL, 'Source')}</p>`}
-<p style="color:#64748b;font-size:12px;margin-top:24px">${esc(range)}<br>${esc(methodLine)}<br>${esc(o.spendLine)}<br>${sourceLines.map(esc).join('<br>')}<br>Nothing here is published. Already-sent items are left out of later digests; Ignore keeps an item out for good (it asks you to confirm; links last 60 days). ${a(SITE, 'propilotlicence.com')}</p>
+<p style="color:#64748b;font-size:12px;margin-top:24px">${esc(range)}<br>${esc(methodLine)}<br>${esc(o.spendLine)}<br>${sourceLines.map(esc).join('<br>')}<br>Nothing here is published. Already-sent items are left out of later digests, unless a search topic changes a lot (impressions at least double, with 20 or more, or the best position 3 or more places worse); Ignore keeps an item out for good (it asks you to confirm; links last 60 days). ${a(SITE, 'propilotlicence.com')}</p>
 </div>`
   return { subject, text: T.join('\n'), html }
 }

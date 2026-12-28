@@ -7,6 +7,7 @@ import { buildDigest } from '@/lib/trends/digest'
 // "Authorization: Bearer <CRON_SECRET>", and the same header runs it by hand.
 // ?dry=1 returns the email it would send, as JSON, without sending or saving anything.
 // ?dry=1&replay=1 re-runs the last weekly digest's week: what it sent counts as fresh again.
+// ?dry=1&model=0 uses the keyword rules instead of Claude (no API cost).
 export const dynamic = 'force-dynamic'
 export const maxDuration = 300
 
@@ -17,12 +18,13 @@ export async function GET(req: Request) {
   const params = new URL(req.url).searchParams
   const dry = params.get('dry') === '1'
   const replay = dry && params.get('replay') === '1'
+  const noModel = dry && params.get('model') === '0'
   const trigger = /vercel-cron/i.test(req.headers.get('user-agent') ?? '') ? 'cron' : 'manual'
   const db = createServiceClient()
 
   let digest
   try {
-    digest = await buildDigest(db, { replay })
+    digest = await buildDigest(db, { replay, noModel })
   } catch (e) {
     const error = e instanceof Error ? e.message : String(e)
     if (!dry) {
@@ -36,6 +38,8 @@ export async function GET(req: Request) {
     subject: digest.subject, method: digest.method, methodNote: digest.methodNote, sources: digest.sources, failingTwice: digest.failingTwice,
     suggestions: digest.suggestions.length, covered: digest.covered, tables: Object.fromEntries(Object.entries(digest.tables).map(([k, v]) => [k, v.length])),
     official: digest.official.length, news: digest.news.length, gscRange: digest.gscRange,
+    back: digest.tables.back.map(t => ({ topic: t.label, was: t.was, now: { week: t.week, position: t.bestPosition }, kinds: t.kinds })),
+    gap: digest.tables.gap.map(t => t.label),
   }
   if (dry) return Response.json({ ok: true, dry: true, ...summary, text: digest.text, html: digest.html })
 

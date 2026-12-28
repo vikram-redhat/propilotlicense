@@ -18,7 +18,7 @@ export type Suggestion = {
 }
 // Search topics the matched page already answers: listed in the email as "already covered".
 export type Covered = { basedOn: string[]; pagePath: string; coveredBy: string }
-export type SuggestResult = { method: 'claude' | 'keywords'; relevantItemIds: string[]; suggestions: Suggestion[]; covered: Covered[]; error?: string }
+export type SuggestResult = { method: 'claude' | 'keywords'; relevantItemIds: string[]; suggestions: Suggestion[]; covered: Covered[]; error?: string; modelOff?: boolean }
 
 const KEEP = /pilot|licen[cs]e|\bcpl\b|\batpl\b|\bppl\b|dgca (exam|pariksha)|pariksha|exam|flying (school|training)|\bfto\b|medical|class (1|2|i|ii)\b|air regulation|\bcar\b|civil aviation requirement|rules of the air|vayuyan|adhiniyam|niyam|aircraft rules|eligibility|computer number|egca/i
 const DROP = /\b(crash|accident|killed|dead|death|fares?|airfares?|tickets?|share price|stock|ipo|quarterly|profit|loss|revenue|merger|salar(y|ies)|layoffs?)\b|hidden charges|cabin crew|air hostess|\bame\b|aircraft maintenance engineer/i
@@ -32,6 +32,7 @@ function keywordSuggest(topics: { id: string; t: Topic }[], items: { id: string;
     const path = t.page ? new URL(t.page).pathname : ''
     if (t.kinds.includes('gap')) suggestions.push({ basedOn: [id], signal: signalOf(t), action: 'new_page', workingTitle: titleCase(t.label), pagePath: '', section: '', why: 'Students are searching for this and no page has it in its title or H1.' })
     else if (t.kinds.includes('weak') && path) suggestions.push({ basedOn: [id], signal: signalOf(t), action: 'update_page', workingTitle: '', pagePath: path, section: 'title, H1 and the section answering this query', why: `We show up but below the first page with ${pageTitle(t.page)}.` })
+    else if (t.kinds.includes('back') && path) suggestions.push({ basedOn: [id], signal: signalOf(t), action: 'update_page', workingTitle: '', pagePath: path, section: 'the section answering this query', why: 'Changed a lot since it was last shown; check the page still answers it well.' })
     else if (path) suggestions.push({ basedOn: [id], signal: signalOf(t), action: 'add_faq', workingTitle: '', pagePath: path, section: 'FAQ', why: 'Searches are rising; answer the query directly on the ranking page.' })
   }
   for (const { id, i } of relevant.filter(({ i }) => RULE_CHANGE.test(i.title)).slice(0, 2)) {
@@ -43,7 +44,8 @@ function keywordSuggest(topics: { id: string; t: Topic }[], items: { id: string;
 export function signalOf(t: Topic): string {
   const change = t.prior === 0 ? 'new this week' : `up ${(t.week / (t.prior / 4)).toFixed(1)}x on the weekly average`
   const rank = t.bestPosition === null ? '' : `, we rank ${t.bestPosition.toFixed(1)}${t.page ? ` with ${new URL(t.page).pathname}` : ''}`
-  return `${t.label}: ${t.week} impressions, ${change}${rank}`
+  const was = t.was ? ` (back: last shown ${t.was.shownAt.slice(0, 10)} with ${t.was.week} impressions${t.was.position !== null ? `, best position ${t.was.position.toFixed(1)}` : ''})` : ''
+  return `${t.label}: ${t.week} impressions, ${change}${rank}${was}`
 }
 const titleCase = (s: string) => s.replace(/\b(dgca|cpl|atpl|ppl|fto)\b/gi, m => m.toUpperCase()).replace(/^\w/, c => c.toUpperCase())
 
@@ -97,9 +99,11 @@ Two jobs:
    Search positions: 1–5 is strong, 6–10 is page one, over 10 is weak (off page one). Describe positions only in these terms; don't call 1–10 "low" or "poor".
    "signal" states the evidence using only numbers and facts given in the input (for topics, reuse the given signal text). "why" is one short sentence. based_on lists the candidate ids used. Don't invent facts, dates or numbers; if you mention a "seen in news" date, say "seen in news", never "published". Don't suggest anything based only on dropped items.
    What a page already covers: for the pages matched to this week's searches, MATCHED PAGE CONTENTS lists their H2s, H3s and FAQ questions. Don't suggest a section, FAQ or new page for something a page already covers (for example a heading or FAQ question that answers the query, even in different words). List it in already_covered instead: based_on the topic ids, page_path the page, covered_by the heading or FAQ question that covers it. Suggest a change to a covered topic only if the evidence shows a specific gap (say which).
+   Topics of kind "back" were in an earlier digest and have changed a lot since (their signal gives the figures then and now); they may still be already covered.
    Only suggest what clearly helps students. Don't fill up to 5: fewer is fine, and none is fine.`
 
-export async function suggest(topics: { id: string; t: Topic }[], items: { id: string; i: Item }[], pages: Page[]): Promise<SuggestResult> {
+export async function suggest(topics: { id: string; t: Topic }[], items: { id: string; i: Item }[], pages: Page[], opts: { noModel?: boolean } = {}): Promise<SuggestResult> {
+  if (opts.noModel) return { ...keywordSuggest(topics, items, pages), modelOff: true }
   if (!process.env.ANTHROPIC_API_KEY) return keywordSuggest(topics, items, pages)
   if (!topics.length && !items.length) return { method: 'claude', relevantItemIds: [], suggestions: [], covered: [] }
   // The pages this week's search topics landed on, with what they already cover.
