@@ -1,4 +1,5 @@
 'use client'
+import { REPEALED_LAW_BOOK_IDS } from '@/lib/repealed-law'
 import { useEffect, useState, useRef } from 'react'
 import { supabase } from '@/lib/supabase'
 import { Subject, Topic, SourceBook, GeneratedQuestion } from '@/lib/types'
@@ -75,7 +76,8 @@ export default function GeneratePage() {
       supabase.from('source_books').select('*').eq('subject_id', subjectId).order('sort_order'),
     ]).then(([{ data: tops }, { data: bks }]) => {
       setTopics(tops || [])
-      setBooks(bks || [])
+      // The repealed Aircraft Rules book is never offered as a source (lib/repealed-law.ts).
+      setBooks((bks || []).filter(b => !REPEALED_LAW_BOOK_IDS.includes(b.id)))
     })
     const sub = subjects.find(s => s.id === subjectId)
     setSubjectName(sub?.name || '')

@@ -4,6 +4,7 @@ import { generatorParams } from '@/lib/ai/params'
 import { createServiceClient } from '@/lib/supabase'
 import { isAdminRequest } from '@/lib/admin-auth'
 import { shuffleGeneratedQuestion } from '@/lib/option-shuffle'
+import { CURRENT_LAW_NOTE, REPEALED_LAW_BOOK_IDS } from '@/lib/repealed-law'
 
 export const maxDuration = 120
 
@@ -28,6 +29,9 @@ export async function POST(req: Request) {
 
   if (!subject || !difficulty || !count) {
     return Response.json({ error: 'Missing required fields' }, { status: 400 })
+  }
+  if (bookId && REPEALED_LAW_BOOK_IDS.includes(bookId)) {
+    return Response.json({ error: 'That book is the repealed Aircraft Rules: generate from the Bharatiya Vayuyan Niyam, 2026 instead.' }, { status: 400 })
   }
 
   const avoidBlock = previousQuestions.length > 0
@@ -73,6 +77,7 @@ export async function POST(req: Request) {
     `Difficulty: ${difficulty}\n` +
     `${context ? `Additional context: ${context}\n` : ''}` +
     `${bookContext}\n\n` +
+    `${CURRENT_LAW_NOTE}\n\n` +
     `Generate exactly ${count} multiple choice question${count > 1 ? 's' : ''}.\n\n` +
     `Difficulty guide:\n` +
     `- basic: factual recall, definitions\n` +
