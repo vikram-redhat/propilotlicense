@@ -4,12 +4,16 @@
 import fs from 'fs'
 import { db, questionsByIds } from './lib'
 import { runQa } from '../../lib/qa/check'
+import { isRetired } from '../../lib/qa/retired'
 ;(async () => {
   const sb = db()
   const ids = JSON.parse(fs.readFileSync(process.argv[2], 'utf8')) as string[]
   const qs = await questionsByIds(ids)
   let live = 0; const held: { id: string; reasons: string[] }[] = []
   for (const q of qs) {
+    // Retired on purpose (lib/qa/retired.ts): never re-checked or reactivated here.
+    const { data: prior } = await sb.from('question_qa').select('reasons').eq('question_id', q.id).maybeSingle()
+    if (isRetired(prior?.reasons)) { held.push({ id: q.id, reasons: ['retired: ' + (prior!.reasons as string[]).join('; ')] }); continue }
     const r = await runQa({ question_text: q.question_text, options: q.options })
     const { data: hash } = await sb.rpc('qa_content_hash', { qid: q.id, qtext: q.question_text })
     await sb.from('question_qa').upsert({ question_id: q.id, status: r.pass ? 'pass' : 'fail', content_hash: hash, key_letter: q.options.find(o => o.c)?.l ?? null, blind_answer: r.blind.answer, blind_model: r.blind.model, calc: r.calc, reasons: r.reasons, checked_at: new Date().toISOString() })

@@ -1,6 +1,7 @@
 import { createServiceClient } from '@/lib/supabase'
 import { isAdminRequest } from '@/lib/admin-auth'
 import { runQa } from '@/lib/qa/check'
+import { isRetired } from '@/lib/qa/retired'
 
 // Runs the QA gate (lib/qa/check.ts) on a saved question and records the result in question_qa.
 // With { activate: true }, a question that passes is made live; one that fails stays inactive
@@ -20,6 +21,9 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     db.from('question_options').select('option_letter, option_text, is_correct').eq('question_id', id).order('option_letter'),
   ])
   if (error || !q) return Response.json({ error: 'Question not found' }, { status: 404 })
+  // A question retired on purpose (lib/qa/retired.ts) is not re-checked or reactivated.
+  const { data: prior } = await db.from('question_qa').select('reasons').eq('question_id', id).maybeSingle()
+  if (isRetired(prior?.reasons)) return Response.json({ error: `Retired: ${(prior!.reasons as string[]).join('; ')}. Rewrite it and clear its QA record first.` }, { status: 409 })
   const options = (opts ?? []).map(o => ({ l: o.option_letter, t: o.option_text, c: o.is_correct }))
 
   let result
