@@ -21,7 +21,7 @@ export type Covered = { basedOn: string[]; pagePath: string; coveredBy: string }
 export type SuggestResult = { method: 'claude' | 'keywords'; relevantItemIds: string[]; suggestions: Suggestion[]; covered: Covered[]; error?: string; modelOff?: boolean }
 
 const KEEP = /pilot|licen[cs]e|\bcpl\b|\batpl\b|\bppl\b|dgca (exam|pariksha)|pariksha|exam|flying (school|training)|\bfto\b|medical|class (1|2|i|ii)\b|air regulation|\bcar\b|civil aviation requirement|rules of the air|vayuyan|adhiniyam|niyam|aircraft rules|eligibility|computer number|egca/i
-const DROP = /\b(crash|accident|killed|dead|death|fares?|airfares?|tickets?|share price|stock|ipo|quarterly|profit|loss|revenue|merger|salar(y|ies)|layoffs?)\b|hidden charges|cabin crew|air hostess|\bame\b|aircraft maintenance engineer/i
+const DROP = /\b(crash|accident|killed|dead|death|fares?|airfares?|tickets?|share price|stock|ipo|quarterly|profit|loss|revenue|merger|salar(y|ies)|pay|unpaid|wages|layoffs?)\b|hidden charges|cabin crew|air hostess|\bame\b|aircraft maintenance engineer/i
 const RULE_CHANGE = /rule|amend|draft|notif|vayuyan|adhiniyam|niyam|\bcar\b|regulation/i
 
 function keywordSuggest(topics: { id: string; t: Topic }[], items: { id: string; i: Item }[], pages: Page[]): SuggestResult {
