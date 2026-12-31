@@ -79,9 +79,10 @@ export async function proxy(request: NextRequest) {
     if (isDeadLicencePath(pathname)) {
       return NextResponse.rewrite(new URL('/__not-found', request.url))
     }
-    // The new-rules practice set and the sample-question pages' subject sessions are linked
-    // for new students: signup first.
-    const loginUrl = new URL(pathname === NEW_RULES_PATH || pathname.startsWith('/practice/subject/') ? '/signup' : '/login', request.url)
+    // The new-rules practice set, the sample-question pages' subject sessions and the chapter
+    // pages' "Practise Chapter N" sessions are linked for new students: signup first (its
+    // "Log in" link keeps next=).
+    const loginUrl = new URL(pathname === NEW_RULES_PATH || pathname.startsWith('/practice/subject/') || pathname.startsWith('/practice/chapter/') ? '/signup' : '/login', request.url)
     // Keep the query string, so a link like /admin/review?ids=… still works after signing in.
     loginUrl.searchParams.set('next', pathname + request.nextUrl.search)
     return NextResponse.redirect(loginUrl)

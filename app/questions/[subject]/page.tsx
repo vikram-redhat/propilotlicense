@@ -10,6 +10,10 @@ import { HUMAN_PERFORMANCE } from '@/lib/human-performance'
 import {
   QUESTIONS_PATH, SAMPLE_SIZE, SAMPLE_SUBJECTS, sampleSet, samplePath, samplePracticePath, type SampleQuestion, type SampleSubject,
 } from '@/lib/sample-sets'
+import { chapterPageName, chapterPagesForBook } from '@/lib/chapter-pages'
+
+// Subjects whose textbook has chapter pages (lib/chapter-pages.ts).
+const STUDY_BOOK: Record<string, string> = { 'aviation-meteorology': 'ic-joshi-aviation-meteorology' }
 
 // A public sample-question page (lib/sample-sets.ts): 20 reviewed questions, the answer,
 // explanation and source of each inside a <details> ("Show answer"), a CTA after question 10
@@ -83,6 +87,9 @@ export default async function SampleQuestionsPage({ params }: { params: Promise<
   const practice = samplePracticePath(s.slug)
   const cta = `questions-${s.slug}`
   const SITE = 'https://www.propilotlicence.com'
+  // "Study by chapter": every published chapter page of the subject's textbook, from the registry.
+  const studyBook = STUDY_BOOK[s.slug]
+  const chapterPages = studyBook ? [...chapterPagesForBook(studyBook)].sort((a, b) => a.chapterNumber - b.chapterNumber) : []
   // Quiz schema with Google's practice-problem fields that have honest values here. Not set:
   // "comment" on wrong options (there are no per-option explanations).
   const alignment = { '@type': 'AlignmentObject', alignmentType: 'educationalSubject', targetName: `DGCA CPL ${s.name}` }
@@ -146,6 +153,17 @@ export default async function SampleQuestionsPage({ params }: { params: Promise<
           </p>
           <Link href={practice} data-cta={cta} data-cta-variant="end" style={{ ...ctaButton, background: 'var(--clr-amber, #f59e0b)' }}>Start practising free →</Link>
         </div>
+        {studyBook && chapterPages.length > 0 && (
+          <p style={{ fontSize: 14, color: 'var(--clr-text-med)', lineHeight: 1.7, marginTop: 24 }}>
+            Study by chapter:{' '}
+            {chapterPages.map((p, i) => (
+              <span key={p.slug}>
+                {i > 0 && ', '}
+                <Link href={`/books/${studyBook}/${p.slug}`} style={{ color: 'var(--clr-primary)', fontWeight: 600, textDecoration: 'none' }}>Chapter {p.chapterNumber}, {chapterPageName(p)}</Link>
+              </span>
+            ))}
+          </p>
+        )}
         <p style={{ fontSize: 14, color: 'var(--clr-text-med)', marginTop: 24 }}>
           <Link href={QUESTIONS_PATH} style={{ color: 'var(--clr-primary)', fontWeight: 600, textDecoration: 'none' }}>Sample questions for other subjects →</Link>
         </p>
